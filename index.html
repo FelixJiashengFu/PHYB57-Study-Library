@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="PHYB57 中文学习资料库：Tutorial、上课讲义、作业与课程信息分开归档。">
+  <meta name="description" content="PHYB57 学习资料库。Fall 2026 课程导览、讲义、可编辑 Notebook 和四份中英作业讲解。">
   <title>PHYB57 Study Library｜专题目录</title>
+  <link rel="icon" type="image/png" href="./assets/favicon.png">
   <style>
     :root{color-scheme:dark;--bg:#0a121d;--surface:#12202e;--surface2:#182b3b;--line:#2e4555;--text:#eef6fa;--muted:#b4c5ce;--cyan:#67d6e8;--coral:#ff9a7e;--focus:#ffe69a}
     *{box-sizing:border-box}
@@ -19,6 +20,10 @@
     .eyebrow{margin:62px 0 10px;color:var(--coral);font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
     h1{font-size:clamp(43px,7vw,80px);line-height:1;letter-spacing:-.065em;margin:0}
     .lede{max-width:690px;color:#d3e2e9;font-size:clamp(16px,2vw,20px);margin:22px 0 0}
+    .quick-links{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:24px}
+    .quick-links a{display:inline-block;padding:8px 12px;border:1px solid var(--line);border-radius:8px;color:var(--cyan);font-size:14px;font-weight:700}
+    .quick-links a:first-child{background:var(--cyan);border-color:var(--cyan);color:var(--bg)}
+    .quick-links a:hover{border-color:var(--cyan);text-decoration:underline;text-underline-offset:.18em}
     main{padding:46px 0 70px}
     .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:20px;margin:0 0 23px}
     h2{font-size:25px;letter-spacing:-.035em;margin:0}
@@ -41,20 +46,29 @@
 <body>
   <header><div class="wrap">
     <div class="brand"><span class="brand-mark" aria-hidden="true">⌁</span><span>PHYB57 STUDY LIBRARY</span></div>
-    <p class="eyebrow">中文课程资料 · 五大类分开存放</p>
+    <p class="eyebrow">Introduction to Scientific Computing</p>
     <h1>PHYB57 专题库</h1>
-    <p class="lede">每份资料独立归档：打开网页阅读，或下载 Notebook、PDF 原文件。</p>
+    <p class="lede">按课程顺序找讲义，用 Notebook 动手练习，再对照四份作业的中英讲解。</p>
+    <nav class="quick-links" aria-label="快速导航">
+      <a href="./course-info/fall-2026/index.html">Fall 2026 课程导览</a>
+      <a href="#group-tutorials">Tutorial</a>
+      <a href="#group-lectures">上课讲义</a>
+      <a href="#group-assignments">中英作业讲解</a>
+      <a href="#group-review">复习资料</a>
+    </nav>
   </div></header>
   <main class="wrap">
-    <div class="section-head"><h2>分类目录</h2><span class="count">5 大类 · 24 份资料</span></div>
+    <div class="section-head"><h2>分类目录</h2></div>
     <section aria-labelledby="group-tutorials">
       <p class="group-label" id="group-tutorials">01 / Tutorial · 习题课</p>
       <div class="cards">
         <a class="card" href="./tutorials/tutorials-1-3/index.html"><span class="tag">Tutorial 1–3 · 合集</span><h3>三份 Tutorial，逐行读懂</h3><p>把前三份习题课课件放在同一份 Notebook，对照原代码阅读逐行中文解释。</p><span class="open">打开 Tutorial</span></a>
         <a class="card" href="./tutorials/algorithm-complexity-big-o/index.html"><span class="tag">Tutorial 4 · Big-O</span><h3>算法复杂度，逐行读懂</h3><p>从 O(1) 到 O(n²)，结合代码逐行讲解、操作计数、实测曲线与自测题答案。</p><span class="open">打开 Tutorial</span></a>
-        <a class="card" href="./tutorials/tutorial-5-file-io-plotting/index.html"><span class="tag">Tutorial 5 · Files &amp; Plots</span><h3>文本文件与 Matplotlib 绘图</h3><p>原版 Tutorial 5：读写文本文件，再画二维和三维科学图。</p><span class="open">打开 Tutorial</span></a>
-        <a class="card" href="./tutorials/tutorial-6-least-squares/index.html"><span class="tag">Tutorial 6 · Least Squares</span><h3>最小二乘回归</h3><p>原版 Tutorial 6，附一份从胡克定律讲到 curve_fit 的中文详细讲解 PDF。</p><span class="open">打开 Tutorial</span></a>
-        <a class="card" href="./tutorials/tutorial-7-numerical-methods/index.html"><span class="tag">Tutorial 7 · Numerical Methods</span><h3>插值、求根、微分与积分</h3><p>原版 Tutorial 7，附 40 页中文深色讲解版，串起 C17–C21 的四种数值方法。</p><span class="open">打开 Tutorial</span></a>
+        <a class="card" href="./tutorials/tutorial-5-file-io-plotting/practice.html"><span class="tag">Tutorial 5 · Files &amp; Plots</span><h3>文本文件与 Matplotlib 绘图</h3><p>保存并回读实验数据，用两条阻尼曲线练习文本 I/O 和二维绘图。</p><span class="open">打开 Tutorial</span></a>
+        <a class="card" href="./tutorials/tutorial-6-least-squares/practice.html"><span class="tag">Tutorial 6 · Least Squares</span><h3>最小二乘回归</h3><p>拟合直线与指数曲线，通过留出数据和残差检验模型。</p><span class="open">打开 Tutorial</span></a>
+        <a class="card" href="./tutorials/tutorial-7-numerical-methods/practice.html"><span class="tag">Tutorial 7 · Numerical Methods</span><h3>插值、求根、微分与积分</h3><p>用同一组速度样本练习四种方法，并用解析结果对照。</p><span class="open">打开 Tutorial</span></a>
+        <a class="card" href="./tutorials/tutorial-8-ode-initial-value-problems/index.html"><span class="tag">Tutorial 8 · Initial Value Problems</span><h3>初值问题实验</h3><p>用有阻尼摆比较五种步进方法，再用快慢尺度不同的方程练习选择求解器。</p><span class="open">打开 Tutorial</span></a>
+        <a class="card" href="./tutorials/tutorial-9-ode-boundary-value-problems/index.html"><span class="tag">Tutorial 9 · Boundary Value Problems</span><h3>边值问题实验</h3><p>对非线性热杆试打靶、差分和配点，核对温度、端点与网格误差。</p><span class="open">打开 Tutorial</span></a>
       </div>
     </section>
     <section aria-labelledby="group-lectures" style="margin-top:39px">
@@ -65,28 +79,38 @@
         <a class="card" href="./lectures/chapter-3-functions/index.html"><span class="tag">C3 · 逐行讲解</span><h3>函数</h3><p>拆解参数、返回值、作用域、嵌套函数和 lambda。</p><span class="open">打开讲义</span></a>
         <a class="card" href="./lectures/chapter-4-conditionals/index.html"><span class="tag">C4 · 逐行讲解</span><h3>条件判断</h3><p>通过 if、elif 和恒温器例子理解分支。</p><span class="open">打开讲义</span></a>
         <a class="card" href="./lectures/chapter-5-loops-comprehensions/index.html"><span class="tag">C5 · 逐行讲解</span><h3>循环与推导式</h3><p>比较 for、while 与列表和字典推导式。</p><span class="open">打开讲义</span></a>
-        <a class="card" href="./lectures/chapter-8-1-complexity/index.html"><span class="tag">C8-1 · Complexity</span><h3>复杂度、Big-O 与性能分析</h3><p>按原讲义顺序整理复杂度示例、计时和性能分析代码。</p><span class="open">打开讲义</span></a>
+        <a class="card" href="./lectures/chapter-8-1-complexity/index.html"><span class="tag">C8 / C8-1 · Complexity</span><h3>复杂度、Big-O 与性能分析</h3><p>按讲义顺序学习复杂度示例、计时和性能分析代码。</p><span class="open">打开讲义</span></a>
         <a class="card" href="./lectures/chapter-9-number-representation/index.html"><span class="tag">C9 · Numbers</span><h3>进制与浮点数表示</h3><p>学习数制转换、二进制表示和浮点运算中的精度问题；附 8 页中文讲解 PDF。</p><span class="open">打开讲义</span></a>
         <a class="card" href="./lectures/chapter-11-file-io/index.html"><span class="tag">C11 · File I/O</span><h3>文件读写逐行人话版</h3><p>对照课件代码，逐行理解 TXT、CSV、Pickle、JSON 与 HDF5。</p><span class="open">打开讲义</span></a>
         <a class="card" href="./lectures/chapter-12-plotting-animation/index.html"><span class="tag">C12 · Plotting</span><h3>科学绘图与动画</h3><p>逐行理解二维和三维绘图、地图投影、动画与文件导出。</p><span class="open">打开讲义</span></a>
-        <a class="card" href="./lectures/chapter-16-least-squares-regression/index.html"><span class="tag">C16 · Least Squares</span><h3>最小二乘回归</h3><p>正规方程、投影视角与 lstsq / polyfit / curve_fit，中英双语复习讲义。</p><span class="open">打开讲义</span></a>
-        <a class="card" href="./lectures/chapter-17-interpolation/index.html"><span class="tag">C17 · Interpolation</span><h3>插值</h3><p>线性插值、三次样条与拉格朗日多项式，附 6 道练习。</p><span class="open">打开讲义</span></a>
-        <a class="card" href="./lectures/chapter-19-root-finding/index.html"><span class="tag">C19 · Root Finding</span><h3>求根</h3><p>二分法、牛顿迭代与 fsolve / root_scalar。</p><span class="open">打开讲义</span></a>
-        <a class="card" href="./lectures/chapter-20-numerical-differentiation/index.html"><span class="tag">C20 · Differentiation</span><h3>数值微分</h3><p>前向、后向、中心差分与误差阶。</p><span class="open">打开讲义</span></a>
-        <a class="card" href="./lectures/chapter-21-numerical-integration/index.html"><span class="tag">C21 · Integration</span><h3>数值积分</h3><p>黎曼和、梯形法则与辛普森法则，复习考试版。</p><span class="open">打开讲义</span></a>
+        <a class="card" href="./lectures/chapter-16-least-squares-regression/practice.html"><span class="tag">C16 · Least Squares</span><h3>最小二乘回归</h3><p>设计矩阵、残差正交、对数变换与非线性拟合。</p><span class="open">打开讲义</span></a>
+        <a class="card" href="./lectures/chapter-17-interpolation/practice.html"><span class="tag">C17 · Interpolation</span><h3>插值</h3><p>比较线性插值、不同边界的三次样条以及两种多项式写法。</p><span class="open">打开讲义</span></a>
+        <a class="card" href="./lectures/chapter-19-root-finding/practice.html"><span class="tag">C19 · Root Finding</span><h3>求根</h3><p>二分法、牛顿法、多重根与求解状态。</p><span class="open">打开讲义</span></a>
+        <a class="card" href="./lectures/chapter-20-numerical-differentiation/practice.html"><span class="tag">C20 · Differentiation</span><h3>数值微分</h3><p>前向与中心差分、误差阶和噪声对导数的影响。</p><span class="open">打开讲义</span></a>
+        <a class="card" href="./lectures/chapter-21-numerical-integration/practice.html"><span class="tag">C21 · Integration</span><h3>数值积分</h3><p>比较矩形、中点、梯形与 Simpson 法，再试 SciPy 的累积和自适应积分。</p><span class="open">打开讲义</span></a>
+        <a class="card" href="./lectures/chapter-22-ode-initial-value-problems/index.html"><span class="tag">C22 · Initial Value Problems</span><h3>常微分方程初值问题</h3><p>降阶、欧拉法、Runge–Kutta、稳定性与刚性。</p><span class="open">打开讲义</span></a>
+        <a class="card" href="./lectures/chapter-23-ode-boundary-value-problems/index.html"><span class="tag">C23 · Boundary Value Problems</span><h3>常微分方程边值问题</h3><p>用稳态热杆对照打靶法、有限差分与配点法。</p><span class="open">打开讲义</span></a>
       </div>
     </section>
     <section aria-labelledby="group-assignments" style="margin-top:39px">
       <p class="group-label" id="group-assignments">03 / 作业 · Assignments</p>
-      <div class="cards"><a class="card" href="./assignments/problem-set-1/index.html"><span class="tag">Problem Set 1 · Python</span><h3>PHYB57 第一份作业</h3><p>查看字符串、字典、几何计算和数组计数题目的 HTML 解答与已保存输出。</p><span class="open">打开作业</span></a><a class="card" href="./assignments/problem-set-2/index.html"><span class="tag">Problem Set 2 · Python</span><h3>递归、浮点数与最小二乘</h3><p>递归与复杂度、双精度浮点数、线性最小二乘回归三部分的中文完整解答：推导、代码与图表。</p><span class="open">打开作业</span></a><a class="card" href="./assignments/problem-set-3/index.html"><span class="tag">Problem Set 3 · Python</span><h3>插值、求交点与数值微分</h3><p>my_interp_plotter、my_fixed_point、my_num_diff 三题的深色详细讲解：推导、代码与图表复现。</p><span class="open">打开作业</span></a></div>
+      <div class="cards">
+        <a class="card" href="./assignments/problem-set-1/index.html"><span class="tag">Problem Set 1</span><h3>Python 基础与几何计算</h3><p>字符串、字典、几何函数和数组奇数计数。</p><span class="open">中英讲解</span></a>
+        <a class="card" href="./assignments/problem-set-2/index.html"><span class="tag">Problem Set 2</span><h3>递归、浮点数与回归</h3><p>调用复杂度、0.1 的双精度编码、拟合参数和标准误差。</p><span class="open">中英讲解</span></a>
+        <a class="card" href="./assignments/problem-set-3/index.html"><span class="tag">Problem Set 3</span><h3>插值、求交点与微分</h3><p>对比插值曲线，推导交点的二分条件，核对差分所对应的网格。</p><span class="open">中英讲解</span></a>
+        <a class="card" href="./assignments/problem-set-4/index.html"><span class="tag">Problem Set 4</span><h3>数值积分与 RK4</h3><p>复合 Boole 权重，标量与耦合初值问题，以及最后一步的长度。</p><span class="open">中英讲解</span></a>
+      </div>
     </section>
     <section aria-labelledby="group-review" style="margin-top:39px">
       <p class="group-label" id="group-review">04 / 复习 · Review</p>
-      <div class="cards"><a class="card" href="./review/chapters-9-17-bilingual-review/index.html"><span class="tag">Ch. 9–17 · 双语</span><h3>第 9–17 章总复习</h3><p>C9、C11、C12、C16、C17 与 Tutorial 3–5 的 105 页中英双语复习讲义。</p><span class="open">打开讲义</span></a><a class="card" href="./review/python-cheat-sheet/index.html"><span class="tag">Cheat Sheet · Python</span><h3>Python 速查表</h3><p>一页纸中文人话版：运算符、数据结构、NumPy、函数、条件与循环、Jupyter。</p><span class="open">打开速查表</span></a><a class="card" href="./review/term-test-2-crib-sheet/index.html"><span class="tag">Term Test 2 · Crib Sheet</span><h3>Term Test 2 速查纸</h3><p>一页纸英文 crib sheet，覆盖 C1–C21：Python 核心到数值微积分，外加免计算器技巧。</p><span class="open">打开 Crib Sheet</span></a><a class="card" href="./review/complete-binder/index.html"><span class="tag">合订本 · 253 页</span><h3>全部资料合订本</h3><p>Syllabus、C1–C21 课件、Tutorial 1–7、Crib Sheet 与 90 分钟模拟卷，一本 PDF 带书签。</p><span class="open">打开合订本</span></a></div>
+      <div class="cards"><a class="card" href="./review/chapters-9-17-bilingual-review/index.html"><span class="tag">Ch. 9–17 · 双语</span><h3>第 9–17 章总复习</h3><p>C9、C11、C12、C16、C17 与 Tutorial 3–5 的 105 页中英双语复习讲义。</p><span class="open">打开讲义</span></a><a class="card" href="./review/python-cheat-sheet/index.html"><span class="tag">Cheat Sheet · Python</span><h3>Python 速查表</h3><p>一页纸中文人话版：运算符、数据结构、NumPy、函数、条件与循环、Jupyter。</p><span class="open">打开速查表</span></a><a class="card" href="./review/term-test-2-crib-sheet/index.html"><span class="tag">Term Test 2 · Crib Sheet</span><h3>Term Test 2 速查纸</h3><p>一页纸英文 crib sheet，覆盖 C1–C21：Python 核心到数值微积分，外加免计算器技巧。</p><span class="open">打开 Crib Sheet</span></a><a class="card" href="./review/complete-binder/index.html"><span class="tag">2026-11-13 · 253 页</span><h3>11 月 13 日版合订本</h3><p>收录 C1–C21、Tutorial 1–7、Crib Sheet 与模拟卷。</p><span class="open">打开合订本</span></a></div>
     </section>
     <section aria-labelledby="group-course-info" style="margin-top:39px">
       <p class="group-label" id="group-course-info">05 / 课程信息 · Course Info</p>
-      <div class="cards"><a class="card" href="./course-info/syllabus-f24/index.html"><span class="tag">Syllabus · F2024</span><h3>PHYB57 课程大纲</h3><p>课程安排、评分方式与课程政策（F2024 版）。</p><span class="open">打开大纲</span></a></div>
+      <div class="cards">
+        <a class="card" href="./course-info/fall-2026/index.html"><span class="tag">Fall 2026 · 课程导览</span><h3>课程文件与学习路线</h3><p>用 Canvas 模块名或文件名找到讲义、Tutorial 和 Notebook。</p><span class="open">打开导览</span></a>
+        <a class="card" href="./course-info/syllabus-f24/index.html"><span class="tag">Syllabus · F2024</span><h3>F2024 历史大纲</h3><p>2024 年秋季的课程安排、评分方式与课程政策。</p><span class="open">打开大纲</span></a>
+      </div>
     </section>
     <p class="note">Notebook 中的计时结果和示例输出来自保存时的运行环境；实际重跑数值可能不同。数学公式排版可能需要联网。</p>
   </main>
