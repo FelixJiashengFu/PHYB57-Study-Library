@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="比较线性插值、三次样条和两种插值多项式写法，并用节点重现与区间检验确认结果。">
+  <title>PHYB57 C17 · 插值</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="stylesheet" href="../../assets/study-notes.css">
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到讲解</a>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="breadcrumbs" aria-label="站点导航">
+        <a href="../../index.html#group-lectures">专题库 · 上课讲义</a>
+        <a href="../../course-info/fall-2026/index.html">F2026 课程导览</a>
+        <a href="./index.html">本专题资料</a>
+      </nav>
+      <p class="eyebrow">PHYB57 · C17</p>
+      <h1>插值</h1>
+      <p class="lede">比较线性插值、三次样条和两种插值多项式写法，并用节点重现与区间检验确认结果。</p>
+      <div class="actions"><a class="download" href="./PHYB57_C17.ipynb" download>下载 Jupyter Notebook</a></div>
+    </div>
+  </header>
+  <main class="wrap reading" id="reading">
+    <nav class="toc" aria-label="本页章节">
+      <p>本页章节</p>
+      <ol><li><a href="#section-1">插值条件与查询范围</a></li>
+<li><a href="#section-2">拉格朗日形式和牛顿差商</a></li>
+<li><a href="#section-3">自测</a></li></ol>
+    </nav>
+    <article aria-label="插值">
+<h2 id="section-1">插值条件与查询范围</h2>
+<p>给定互异的节点 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&#x0002C;</mo><msub><mi>y</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span>，插值器应精确复现全部节点。查询点位于节点区间内时，可以检查其误差或相邻变化。区间外属于外推，行为取决于额外假设。</p>
+<p>分段线性插值只用相邻两个点，每段达到两个端点，斜率可能在节点处跳变。三次样条的相邻段匹配函数值、一阶导数和二阶导数。自然边界令两端的二阶导数为零，夹持边界指定一阶导数。边界条件改变时，端点附近的曲线尤其容易变化。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>import numpy as np
+import matplotlib.pyplot as plt
+from scipy.interpolate import BarycentricInterpolator, CubicSpline
+
+nodes = np.array([0.0, 0.35, 0.9, 1.6, 2.0])
+
+
+def truth(x):
+    return np.exp(-x/3) * np.cos(2*x)
+
+
+def slope(x):
+    return -np.exp(-x/3) * (np.cos(2*x)/3 + 2*np.sin(2*x))
+
+
+values = truth(nodes)
+grid = np.linspace(nodes[0], nodes[-1], 200)
+natural = CubicSpline(nodes, values, bc_type=&quot;natural&quot;, extrapolate=False)
+clamped = CubicSpline(nodes, values,
+                     bc_type=((1, slope(nodes[0])), (1, slope(nodes[-1]))),
+                     extrapolate=False)
+linear = np.interp(grid, nodes, values, left=np.nan, right=np.nan)
+np.testing.assert_allclose(natural(nodes), values, atol=1e-12)
+np.testing.assert_allclose(clamped(nodes[[0, -1]], 1), slope(nodes[[0, -1]]), atol=1e-12)
+assert np.isnan(natural(-0.2))
+
+fig, ax = plt.subplots(figsize=(7, 3.4))
+ax.plot(grid, truth(grid), color=&quot;black&quot;, lw=2, label=&quot;Reference&quot;)
+ax.plot(grid, linear, &quot;:&quot;, label=&quot;Piecewise linear&quot;)
+ax.plot(grid, natural(grid), &quot;--&quot;, label=&quot;Natural spline&quot;)
+ax.plot(grid, clamped(grid), &quot;-.&quot;, label=&quot;Clamped spline&quot;)
+ax.scatter(nodes, values, color=&quot;black&quot;, label=&quot;Samples&quot;)
+ax.set(xlabel=&quot;x&quot;, ylabel=&quot;y&quot;)
+ax.legend(ncols=2)
+fig.tight_layout()
+plt.show()</code></pre>
+</div>
+<figure><img src="./example-2-1.png" width="690" height="330" alt="非等距节点之间的线性插值与两种边界条件的三次样条，并用已知函数展示误差差异"></figure>
+<h2 id="section-2">拉格朗日形式和牛顿差商</h2>
+<p>拉格朗日基函数在本节点为 1、在其余节点为 0。牛顿形式用差商逐项构造系数，新增一个节点只需再求一项。两者在数学上给出同一个通过这些节点的多项式。求值可分别用重心形式与嵌套乘法。</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>p</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><munderover><mo>&#x02211;</mo><mrow><mi>j</mi><mo>&#x0003D;</mo><mn>0</mn></mrow><mrow><mi>n</mi></mrow></munderover><msub><mi>a</mi><mi>j</mi></msub><munderover><mo>&#x0220F;</mo><mrow><mi>k</mi><mo>&#x0003D;</mo><mn>0</mn></mrow><mrow><mi>j</mi><mo>&#x02212;</mo><mn>1</mn></mrow></munderover><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="1em" /><msub><mi>a</mi><mi>j</mi></msub><mo>&#x0003D;</mo><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mn>0</mn></msub><mo>&#x0002C;</mo><mi>&#x02026;</mi><mo>&#x0002C;</mo><msub><mi>x</mi><mi>j</mi></msub><mo stretchy="false">]</mo><mo>&#x0002E;</mo></mrow></math>
+</div>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>def divided_differences(x, y):
+    coeff = np.array(y, dtype=float)
+    for order in range(1, x.size):
+        coeff[order:] = (coeff[order:] - coeff[order-1:-1]) / (x[order:] - x[:-order])
+    return coeff
+
+
+def evaluate_newton(x, coeff, query):
+    value = np.full_like(query, coeff[-1], dtype=float)
+    for j in range(x.size - 2, -1, -1):
+        value = coeff[j] + (query - x[j])*value
+    return value
+
+
+coeff = divided_differences(nodes, values)
+barycentric = BarycentricInterpolator(nodes, values)
+np.testing.assert_allclose(evaluate_newton(nodes, coeff, nodes), values, atol=1e-12)
+np.testing.assert_allclose(evaluate_newton(nodes, coeff, grid), barycentric(grid), atol=1e-12)
+print(f&quot;Newton interpolant max error on test grid: {np.max(np.abs(barycentric(grid) - truth(grid))):.3e}&quot;)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Newton interpolant max error on test grid: 7.401e-03</pre>
+</div>
+<h2 id="section-3">自测</h2>
+<p>用 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>1</mn><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002B;</mo><mn>25</mn><msup><mi>x</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span> 和 15 个均匀节点重跑，查看端点附近的误差。再用端点更密的 Chebyshev 型节点 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>cos</mi><mo stretchy="false">&#x00028;</mo><mi>j</mi><mi>&#x003C0;</mi><mo>&#x0002F;</mo><mn>14</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>。将节点排序后绘图，比较端点振荡，并核对两种插值都能通过自己的节点。</p>
+
+      <footer class="source">
+        <p>课程导出对照文件 <code>PHYB57_C17.pdf</code></p>
+        <p><a href="../../tutorials/tutorial-7-numerical-methods/practice.html">Tutorial 7 · 数值方法四步实验</a></p>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="推导复合 Boole 求积权重，并检查标量与耦合初值问题中的 RK4 误差。">
+  <title>PHYB57 Problem Set 4 · 数值积分与 RK4</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="stylesheet" href="../../assets/study-notes.css">
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到讲解</a>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="breadcrumbs" aria-label="站点导航">
+        <a href="../../index.html#group-assignments">专题库 · 作业</a>
+        <a href="../../course-info/fall-2026/index.html">F2026 课程导览</a>
+
+      </nav>
+      <p class="eyebrow">PHYB57 · Problem Set 4</p>
+      <h1>数值积分与 RK4</h1>
+      <p class="lede">推导复合 Boole 求积权重，并检查标量与耦合初值问题中的 RK4 误差。</p>
+      <p class="lede" lang="en">Composite Boole quadrature and fourth-order Runge–Kutta for scalar and coupled initial-value problems.</p>
+      <div class="actions"><a class="download" href="./PHYB57_PS4.ipynb" download>下载 Jupyter Notebook</a><a href="./submission/PS4%20JiashengFu%2012%202.html">原始提交 HTML</a></div>
+    </div>
+  </header>
+  <main class="wrap reading" id="reading">
+    <nav class="toc" aria-label="本页章节">
+      <p>本页章节</p>
+      <ol><li><a href="#section-1">1 · 复合 Boole 求积 / Composite Boole quadrature</a></li>
+<li><a href="#section-2">2A · 标量 RK4 与最后一步 / Scalar RK4 and the last step</a></li>
+<li><a href="#section-3">2B · 耦合状态与解析轨道 / Coupled states and an exact orbit</a></li></ol>
+    </nav>
+    <article aria-label="数值积分与 RK4">
+<h2 id="section-1">1 · 复合 Boole 求积 / Composite Boole quadrature</h2>
+<p><strong>中文。</strong> 每块使用五个等距点、跨四个小区间。关于中点的对称性让奇次项自动积分精确。再让规则精确积分常数、平方和四次项，就得到五个权重 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>7</mn><mo>&#x0002C;</mo><mn>32</mn><mo>&#x0002C;</mo><mn>12</mn><mo>&#x0002C;</mo><mn>32</mn><mo>&#x0002C;</mo><mn>7</mn></mrow></math></span> 和前面的系数 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mi>h</mi><mo>&#x0002F;</mo><mn>45</mn></mrow></math></span>。把多块拼起来，内部公共端点需要被两块各计一次，其权重是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>14</mn></mrow></math></span>。因此总小区间数 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> 要是 4 的正整数倍。</p>
+<p lang="en"><strong>EN.</strong> Each panel uses five equally spaced nodes over four subintervals. Symmetry about the central node integrates odd powers exactly. Requiring exactness for powers zero, two, and four yields the weights <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>7</mn><mo>&#x0002C;</mo><mn>32</mn><mo>&#x0002C;</mo><mn>12</mn><mo>&#x0002C;</mo><mn>32</mn><mo>&#x0002C;</mo><mn>7</mn></mrow></math></span> with prefactor <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mi>h</mi><mo>&#x0002F;</mo><mn>45</mn></mrow></math></span>. When panels are joined, each shared endpoint receives a weight of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>14</mn></mrow></math></span>. The total subinterval count <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> must be a positive multiple of four.</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mo>&#x0222B;</mo><mrow><msub><mi>x</mi><mn>0</mn></msub></mrow><mrow><msub><mi>x</mi><mn>4</mn></msub></mrow></msubsup><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mspace width="0.167em" /><mi>d</mi><mi>x</mi><mspace width="0.278em" /><mo>&#x02248;</mo><mspace width="0.278em" /><mfrac><mrow><mn>2</mn><mi>h</mi></mrow><mrow><mn>45</mn></mrow></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mn>7</mn><msub><mi>f</mi><mn>0</mn></msub><mo>&#x0002B;</mo><mn>32</mn><msub><mi>f</mi><mn>1</mn></msub><mo>&#x0002B;</mo><mn>12</mn><msub><mi>f</mi><mn>2</mn></msub><mo>&#x0002B;</mo><mn>32</mn><msub><mi>f</mi><mn>3</mn></msub><mo>&#x0002B;</mo><mn>7</mn><msub><mi>f</mi><mn>4</mn></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002E;</mo></mrow></math>
+</div>
+<p><strong>中文。</strong> 原提交用 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>e</mi><mrow><mo>&#x02212;</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></msup></mrow></math></span> 从 0 积到 1，给出三种网格的结果。这里用误差函数给参考值 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msqrt><mi>&#x003C0;</mi></msqrt><mspace width="0.167em" /><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">f</mi></mrow><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>2</mn></mrow></math></span>，同时用五次多项式检查精确性。平滑函数上复合规则整体误差为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>6</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>，有限网格上的误差比会随函数与步长变化。</p>
+<p lang="en"><strong>EN.</strong> The submission integrates <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>e</mi><mrow><mo>&#x02212;</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></msup></mrow></math></span> over <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>0</mn><mo>&#x0002C;</mo><mn>1</mn><mo stretchy="false">]</mo></mrow></math></span> on three grids. The error function supplies a reference value, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msqrt><mi>&#x003C0;</mi></msqrt><mspace width="0.167em" /><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">f</mi></mrow><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>2</mn></mrow></math></span>, and a fifth-degree polynomial checks exactness. The composite method is sixth order for sufficiently smooth functions. Ratios on particular grids depend on the integrand and the step size.</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>import math
+
+
+def boole(f, a, b, intervals):
+    if not isinstance(intervals, int) or intervals &lt;= 0 or intervals % 4:
+        raise ValueError(&quot;Use a positive integer multiple of four subintervals.&quot;)
+    h = (b-a)/intervals
+    weights = (7, 32, 12, 32, 7)
+    total = sum(weight*f(a+(offset+i)*h)
+                for offset in range(0, intervals, 4)
+                for i, weight in enumerate(weights))
+    return 2*h*total/45
+
+
+exact = math.sqrt(math.pi)*math.erf(1)/2
+submitted = [0.7468337098497525, 0.7468241699098984, 0.7468241332296147]
+for n, recorded in zip((4, 8, 16), submitted):
+    value = boole(lambda x: math.exp(-x*x), 0, 1, n)
+    print(f&quot;n={n:2d}  integral={value:.12f}  error={abs(value-exact):.3e}&quot;)
+    assert math.isclose(value, recorded, rel_tol=0, abs_tol=1e-14)
+assert math.isclose(boole(lambda x: x**5, 0, 1, 8), 1/6, abs_tol=1e-14)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">n= 4  integral=0.746833709850  error=9.577e-06
+n= 8  integral=0.746824169910  error=3.710e-08
+n=16  integral=0.746824133230  error=4.172e-10</pre>
+</div>
+<h2 id="section-2">2A · 标量 RK4 与最后一步 / Scalar RK4 and the last step</h2>
+<p><strong>中文。</strong> RK4 在同一步内计算四个斜率，顺序是起点、两个按不同预测状态取样的中点、终点。斜率按 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002C;</mo><mn>2</mn><mo>&#x0002C;</mo><mn>2</mn><mo>&#x0002C;</mo><mn>1</mn></mrow></math></span> 加权并乘 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0002F;</mo><mn>6</mn></mrow></math></span> 得状态增量。最后剩余区间较短时，把同一个实际步长代进四个阶段。原提交的循环假定 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003E;</mo><mn>0</mn></mrow></math></span> 且正向积分。这个演示在进入循环前检查这些条件。</p>
+<p lang="en"><strong>EN.</strong> Classical RK4 computes slopes at the start, two separately predicted midpoints, and the end. It combines them with weights <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002C;</mo><mn>2</mn><mo>&#x0002C;</mo><mn>2</mn><mo>&#x0002C;</mo><mn>1</mn></mrow></math></span> and multiplies by <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0002F;</mo><mn>6</mn></mrow></math></span>. If the remaining interval is short, every stage uses the same shortened step. The submitted loop assumes a positive step and forward time, so the example checks those conditions before stepping.</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>import numpy as np
+
+
+def rk4(f, start, initial, finish, max_step):
+    if not math.isfinite(max_step) or max_step &lt;= 0 or not start &lt;= finish:
+        raise ValueError(&quot;Require a positive step and forward time.&quot;)
+    steps = math.ceil((finish-start)/max_step)
+    times, states = [start], [np.asarray(initial, dtype=float)]
+    for i in range(1, steps+1):
+        t, y = times[-1], states[-1]
+        next_t = finish if i == steps else start+i*max_step
+        h = next_t-t
+        k1 = f(t, y)
+        k2 = f(t+h/2, y+h*k1/2)
+        k3 = f(t+h/2, y+h*k2/2)
+        k4 = f(next_t, y+h*k3)
+        times.append(next_t)
+        states.append(y+h*(k1+2*k2+2*k3+k4)/6)
+    return np.asarray(times), np.asarray(states)
+
+
+t, scalar = rk4(lambda t, y: -2*y, 0.0, 1.0, 0.95, 0.1)
+assert t[-1] == 0.95
+assert abs(scalar[-1]-math.exp(-1.9)) &lt; 1e-5
+print(f&quot;Final time={t[-1]:.2f}; shortened step={t[-1]-t[-2]:.2f}&quot;)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Final time=0.95; shortened step=0.05</pre>
+</div>
+<h2 id="section-3">2B · 耦合状态与解析轨道 / Coupled states and an exact orbit</h2>
+<p><strong>中文。</strong> 对 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>x</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mi>y</mi><mo>&#x0002C;</mo><mtext>&#x000A0;</mtext><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>x</mi></mrow></math></span>，用同一个向量保存 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。在每一阶段，把整组试探状态交给两个导数分量，这样它们读到的是同一时刻。初值 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002C;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> 给出 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>cos</mi><mi>t</mi><mo>&#x0002C;</mo><mo>&#x02212;</mo><mi>sin</mi><mi>t</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。到 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003C0;</mi></mrow></math></span> 时落在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>1</mn><mo>&#x0002C;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> 附近，画出的半圆沿下方走。保持横纵轴相同刻度可直观看出轨道，使用步长减半的误差比则更适合检查四阶精度。</p>
+<p lang="en"><strong>EN.</strong> For <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>x</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mi>y</mi></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>x</mi></mrow></math></span>, store both values in one state. At each stage, evaluate both derivatives at the same trial state. From <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002C;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>, the exact solution <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>cos</mi><mi>t</mi><mo>&#x0002C;</mo><mo>&#x02212;</mo><mi>sin</mi><mi>t</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> follows the lower semicircle toward <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mo>&#x02212;</mo><mn>1</mn><mo>&#x0002C;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> at <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003C0;</mi></mrow></math></span>. An equal aspect ratio shows the orbit, while step refinement checks fourth-order accuracy.</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>import matplotlib.pyplot as plt
+
+
+def oscillator(t, state):
+    return np.array([state[1], -state[0]])
+
+
+t, states = rk4(oscillator, 0.0, [1, 0], math.pi, 0.1)
+fine_t, fine = rk4(oscillator, 0.0, [1, 0], math.pi, 0.05)
+assert len(t)-1 == 32 and t[-1] == fine_t[-1] == math.pi
+end = np.array([-1, 0])
+error = np.linalg.norm(states[-1]-end)
+fine_error = np.linalg.norm(fine[-1]-end)
+assert 14 &lt; error/fine_error &lt; 18
+print(f&quot;Steps={len(t)-1}; endpoint={states[-1]}; error ratio={error/fine_error:.2f}&quot;)
+
+fig, ax = plt.subplots(figsize=(6.8, 3.6))
+axis_t = np.linspace(0, math.pi, 200)
+ax.plot(np.cos(axis_t), -np.sin(axis_t), color=&quot;black&quot;, label=&quot;Exact orbit&quot;)
+ax.plot(*states.T, &quot;o&quot;, ms=3, label=&quot;RK4 (max step 0.10)&quot;)
+ax.scatter(*states[0], color=&quot;#238244&quot;, label=&quot;Start&quot;)
+ax.scatter(*states[-1], color=&quot;#c14421&quot;, label=&quot;End&quot;)
+ax.set(xlabel=&quot;x(t)&quot;, ylabel=&quot;y(t)&quot;, aspect=&quot;equal&quot;)
+ax.legend(ncols=2)
+fig.tight_layout()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Steps=32; endpoint=[-9.99999785e-01 -2.57514924e-06]; error ratio=15.90</pre>
+</div>
+<figure><img src="./example-6-1.png" width="670" height="356" alt="耦合 RK4 结果从右端 (1,0) 沿下半圆走向左端 (-1,0)，与解析轨道重合"></figure>
+      <footer class="source">
+        <p>原始作业 HTML <code>PS4 JiashengFu 12 2.html</code></p>
+        <p><a href="../../lectures/chapter-21-numerical-integration/practice.html">C21 · 数值积分</a> · <a href="../../lectures/chapter-22-ode-initial-value-problems/index.html">C22 · 常微分方程初值问题</a> · <a href="../../tutorials/tutorial-8-ode-initial-value-problems/index.html">Tutorial 8 · 初值问题实验</a></p>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

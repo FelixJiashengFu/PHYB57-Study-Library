@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从二阶振子降阶，比较欧拉法、Runge–Kutta 与自适应求解，并用能量和收敛阶检验结果。">
+  <title>PHYB57 C22 · 常微分方程初值问题</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="stylesheet" href="../../assets/study-notes.css">
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到讲解</a>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="breadcrumbs" aria-label="站点导航">
+        <a href="../../index.html#group-lectures">专题库 · 上课讲义</a>
+        <a href="../../course-info/fall-2026/index.html">F2026 课程导览</a>
+
+      </nav>
+      <p class="eyebrow">PHYB57 · C22</p>
+      <h1>常微分方程初值问题</h1>
+      <p class="lede">从二阶振子降阶，比较欧拉法、Runge–Kutta 与自适应求解，并用能量和收敛阶检验结果。</p>
+
+      <div class="actions"><a class="download" href="./PHYB57_C22.ipynb" download>下载 Jupyter Notebook</a></div>
+    </div>
+  </header>
+  <main class="wrap reading" id="reading">
+    <nav class="toc" aria-label="本页章节">
+      <p>本页章节</p>
+      <ol><li><a href="#section-1">从方程写出初值问题</a></li>
+<li><a href="#section-2">欧拉与梯形法</a></li>
+<li><a href="#section-3">预测–校正与 Runge–Kutta</a></li>
+<li><a href="#section-4">自适应步长、刚性与求解器选择</a></li>
+<li><a href="#section-5">自测</a></li></ol>
+    </nav>
+    <article aria-label="常微分方程初值问题">
+<h2 id="section-1">从方程写出初值问题</h2>
+<p>常微分方程用一个自变量描述变化。初值问题（initial value problem, IVP）给定同一个起点的全部状态，求之后的轨迹。对二阶方程 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover><mi>q</mi><mo>&#x000A8;</mo></mover><mo>&#x0002B;</mo><mn>2</mn><mi>&#x003B3;</mi><mover><mi>q</mi><mo>&#x002D9;</mo></mover><mo>&#x0002B;</mo><msup><mi>&#x003C9;</mi><mn>2</mn></msup><mi>q</mi><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>，取 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>q</mi><mo>&#x0002C;</mo><mi>v</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>，其中 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi><mo>&#x0003D;</mo><mover><mi>q</mi><mo>&#x002D9;</mo></mover></mrow></math></span>，就得到</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mover><mi>y</mi><mo>&#x002D9;</mo></mover><mo>&#x0003D;</mo><mi>F</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo>&#x00028;</mo><mtable><mtr><mtd><mi>v</mi></mtd></mtr><mtr><mtd><mo>&#x02212;</mo><msup><mi>&#x003C9;</mi><mn>2</mn></msup><mi>q</mi><mo>&#x02212;</mo><mn>2</mn><mi>&#x003B3;</mi><mi>v</mi></mtd></mtr></mtable><mo>&#x00029;</mo><mo>&#x0002C;</mo><mspace width="2em" /><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>q</mi><mn>0</mn></msub><mo>&#x0002C;</mo><msub><mi>v</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002E;</mo></mrow></math>
+</div>
+<p>代码里每个分量的导数要与状态顺序一致。后面先取 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B3;</mi><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>，用解析解 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>q</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>q</mi><mn>0</mn></msub><mi>cos</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003C9;</mi><mi>t</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>v</mi><mn>0</mn></msub><mo>&#x0002F;</mo><mi>&#x003C9;</mi><mo stretchy="false">&#x00029;</mo><mi>sin</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003C9;</mi><mi>t</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 检查求解器，再用能量检查长时间误差。</p>
+<h2 id="section-2">欧拉与梯形法</h2>
+<p>记 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>F</mi><mi>n</mi></msub><mo>&#x0003D;</mo><mi>F</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>n</mi></msub><mo>&#x0002C;</mo><msub><mi>y</mi><mi>n</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span>，步长为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span>。显式欧拉用当前斜率 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>y</mi><mi>n</mi></msub><mo>&#x0002B;</mo><mi>h</mi><msub><mi>F</mi><mi>n</mi></msub></mrow></math></span>。隐式欧拉用新点斜率 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>y</mi><mi>n</mi></msub><mo>&#x0002B;</mo><mi>h</mi><mi>F</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0002C;</mo><msub><mi>y</mi><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span>。隐式梯形法把两个端点的斜率平均。</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>y</mi><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>y</mi><mi>n</mi></msub><mo>&#x0002B;</mo><mfrac><mi>h</mi><mn>2</mn></mfrac><mo stretchy="true" fence="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>F</mi><mi>n</mi></msub><mo>&#x0002B;</mo><mi>F</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0002C;</mo><msub><mi>y</mi><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow></math>
+</div>
+<p>对线性系统 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mi>A</mi><mi>y</mi></mrow></math></span>，每一步可用线性方程求出。隐式欧拉解 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>I</mi><mo>&#x02212;</mo><mi>h</mi><mi>A</mi><mo stretchy="false">&#x00029;</mo><msub><mi>y</mi><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>y</mi><mi>n</mi></msub></mrow></math></span>，梯形法解 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>I</mi><mo>&#x02212;</mo><mfrac><mi>h</mi><mn>2</mn></mfrac><mi>A</mi><mo stretchy="false">&#x00029;</mo><msub><mi>y</mi><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>I</mi><mo>&#x0002B;</mo><mfrac><mi>h</mi><mn>2</mn></mfrac><mi>A</mi><mo stretchy="false">&#x00029;</mo><msub><mi>y</mi><mi>n</mi></msub></mrow></math></span>。一般的非线性系统会在每步引入非线性求根。</p>
+<p>在测试方程 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mi>&#x003BB;</mi><mi>y</mi></mrow></math></span> 上，令 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>z</mi><mo>&#x0003D;</mo><mi>h</mi><mi>&#x003BB;</mi></mrow></math></span>。三种方法的单步放大因子分别是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002B;</mo><mi>z</mi></mrow></math></span>、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mi>z</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002B;</mo><mi>z</mi><mo>&#x0002F;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mi>z</mi><mo>&#x0002F;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>。当 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003BB;</mi></mrow></math></span> 纯虚时，它们的模分别大于、小于、等于 1。无阻尼振子的能量因此分别增长、衰减、保持。保持能量的离散解仍会积累相位误差。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>import numpy as np
+import matplotlib.pyplot as plt
+from scipy.integrate import solve_ivp
+
+omega = 1.7
+h = 0.12
+times = h * np.arange(101)
+A = np.array([[0, 1], [-omega**2, 0]])
+I = np.eye(2)
+updates = {
+    &quot;Explicit Euler&quot;: I + h*A,
+    &quot;Implicit Euler&quot;: np.linalg.solve(I - h*A, I),
+    &quot;Trapezoidal&quot;: np.linalg.solve(I - h*A/2, I + h*A/2),
+}
+
+fig, ax = plt.subplots(figsize=(7, 3.5))
+energy_ratios = {}
+for name, update in updates.items():
+    state = np.empty((times.size, 2))
+    state[0] = [1, 0]
+    for i in range(times.size - 1):
+        state[i + 1] = update @ state[i]
+    energy = (state[:, 1]**2 + (omega*state[:, 0])**2) / 2
+    energy_ratios[name] = energy / energy[0]
+    ax.semilogy(times, energy_ratios[name], label=name)
+ax.set(xlabel=&quot;Time&quot;, ylabel=&quot;Energy / initial energy&quot;)
+ax.legend()
+fig.tight_layout()
+plt.show()
+
+assert energy_ratios[&quot;Explicit Euler&quot;][-1] &gt; 1
+assert energy_ratios[&quot;Implicit Euler&quot;][-1] &lt; 1
+np.testing.assert_allclose(energy_ratios[&quot;Trapezoidal&quot;], 1, atol=1e-12)</code></pre>
+</div>
+<figure><img src="./example-2-1.png" width="690" height="340" alt="无阻尼振子的三条能量曲线，显式欧拉上升，隐式欧拉下降，梯形法保持常数"></figure>
+<h2 id="section-3">预测–校正与 Runge–Kutta</h2>
+<p>Heun 法先用显式欧拉预测下一点，再用当前点和预测点的斜率平均来校正。显式中点法则先估计半步状态，再用半步的斜率跨完整一步。两种都是 RK2，整体误差通常为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>。隐式梯形法用方程求出的终点斜率，Heun 用已知的预测终点斜率。</p>
+<p>经典 RK4 四次取样。这里的 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>k</mi><mi>i</mi></msub></mrow></math></span> 都是斜率，每次构造试探状态时乘以相应的时间增量。</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtable><mtr><mtd columnalign="right"><msub><mi>k</mi><mn>1</mn></msub></mtd><mtd columnalign="left"><mo>&#x0003D;</mo><mi>F</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo></mtd></mtr><mtr><mtd columnalign="right"><msub><mi>k</mi><mn>2</mn></msub></mtd><mtd columnalign="left"><mo>&#x0003D;</mo><mi>F</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo>&#x0002B;</mo><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0002C;</mo><mi>y</mi><mo>&#x0002B;</mo><mi>h</mi><msub><mi>k</mi><mn>1</mn></msub><mo>&#x0002F;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mtd></mtr><mtr><mtd columnalign="right"><msub><mi>k</mi><mn>3</mn></msub></mtd><mtd columnalign="left"><mo>&#x0003D;</mo><mi>F</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo>&#x0002B;</mo><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0002C;</mo><mi>y</mi><mo>&#x0002B;</mo><mi>h</mi><msub><mi>k</mi><mn>2</mn></msub><mo>&#x0002F;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mtd></mtr><mtr><mtd columnalign="right"><msub><mi>k</mi><mn>4</mn></msub></mtd><mtd columnalign="left"><mo>&#x0003D;</mo><mi>F</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo>&#x0002B;</mo><mi>h</mi><mo>&#x0002C;</mo><mi>y</mi><mo>&#x0002B;</mo><mi>h</mi><msub><mi>k</mi><mn>3</mn></msub><mo stretchy="false">&#x00029;</mo></mtd></mtr><mtr><mtd columnalign="right"><msub><mi>y</mi><mrow><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">x</mi><mi mathvariant="normal">t</mi></mrow></mrow></msub></mtd><mtd columnalign="left"><mo>&#x0003D;</mo><mi>y</mi><mo>&#x0002B;</mo><mfrac><mi>h</mi><mn>6</mn></mfrac><mo stretchy="false">&#x00028;</mo><msub><mi>k</mi><mn>1</mn></msub><mo>&#x0002B;</mo><mn>2</mn><msub><mi>k</mi><mn>2</mn></msub><mo>&#x0002B;</mo><mn>2</mn><msub><mi>k</mi><mn>3</mn></msub><mo>&#x0002B;</mo><msub><mi>k</mi><mn>4</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002E;</mo></mtd></mtr></mtable></mrow></math>
+</div>
+<p>单步截断误差从精确的起点算。整体误差包含整个区间上误差的累积。在解光滑、稳定且步长足够小的情形下，显式欧拉整体一阶，Heun 和梯形法二阶，RK4 四阶。下例将 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span> 减半，检查末端误差是否近似缩小 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mn>4</mn></msup></mrow></math></span> 倍。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>def rk4_step(f, t, y, h):
+    k1 = f(t, y)
+    k2 = f(t + h/2, y + h*k1/2)
+    k3 = f(t + h/2, y + h*k2/2)
+    k4 = f(t + h, y + h*k3)
+    return y + h*(k1 + 2*k2 + 2*k3 + k4)/6
+
+
+def oscillator(t, y):
+    return A @ y
+
+
+def endpoint_error(steps):
+    finish = 3.0
+    step = finish / steps
+    state = np.array([1.0, 0.0])
+    for i in range(steps):
+        state = rk4_step(oscillator, i*step, state, step)
+    exact = [np.cos(omega*finish), -omega*np.sin(omega*finish)]
+    return np.linalg.norm(state - exact)
+
+
+coarse = endpoint_error(30)
+fine = endpoint_error(60)
+print(f&quot;RK4 endpoint errors: {coarse:.3e}, {fine:.3e}; ratio {coarse/fine:.2f}&quot;)
+assert 14 &lt; coarse/fine &lt; 18</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">RK4 endpoint errors: 3.742e-05, 2.413e-06; ratio 15.51</pre>
+</div>
+<h2 id="section-4">自适应步长、刚性与求解器选择</h2>
+<p>SciPy 的 <code>solve_ivp</code> 接受函数 <code>F(t, y)</code>、积分区间和初始状态。<code>t_eval</code> 指定返回解的采样位置，内部步长由算法控制。<code>rtol</code> 与 <code>atol</code> 用于局部误差控制，最终误差还要与解析解或更严格的解比较。先检查 <code>success</code> 和 <code>message</code>，再读 <code>sol.y</code>。当没有 <code>t_eval</code> 和终止事件时，也可用 <code>sol.t</code> 检查接受的时间步。</p>
+<p>一个系统若包含衰减快慢相差很大的模式，显式方法可能在快模态已经衰减后仍被稳定性限制。常用 <code>RK45</code> 尝试普通问题，<code>Radau</code> 或 <code>BDF</code> 适用于有刚性迹象的问题。BDF 是隐式多步法家族，利用过去的解构造下一步。多步法还包括 Adams 类方法。比较下例的函数调用次数时，记得隐式法每步还承担解方程的成本。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>grid = np.linspace(0, 6, 121)
+rates = np.array([1.0, 250.0])
+exact = np.exp(-rates[:, None] * grid)
+
+for method in (&quot;RK45&quot;, &quot;BDF&quot;):
+    sol = solve_ivp(lambda t, y: -rates*y, (0, 6), [1, 1],
+                    method=method, t_eval=grid, rtol=1e-7, atol=1e-9)
+    if not sol.success:
+        raise RuntimeError(sol.message)
+    error = np.max(np.abs(sol.y - exact))
+    print(f&quot;{method}: max error {error:.2e}, RHS calls {sol.nfev}&quot;)
+    assert error &lt; 2e-6</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">RK45: max error 1.45e-09, RHS calls 3350
+BDF: max error 2.06e-07, RHS calls 514</pre>
+</div>
+<h2 id="section-5">自测</h2>
+<ol>
+<li>对 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>5</mn><mi>y</mi></mrow></math></span>，显式欧拉稳定衰减要求步长满足什么不等式？取 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>0.3</mn></mrow></math></span> 时解的符号会怎样？</li>
+<li>将振子的实验步长减半，同时把步数翻倍。比较三种方法的末端能量和相位。</li>
+<li>用密度相差十倍的两个 <code>t_eval</code> 数组求同一个 IVP，比较 <code>nfev</code>。</li>
+</ol>
+<p>第一问中，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mn>1</mn><mo>&#x02212;</mo><mn>5</mn><mi>h</mi><mo stretchy="false">&#x0007C;</mo><mo>&#x0003C;</mo><mn>1</mn></mrow></math></span> 等价于 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0</mn><mo>&#x0003C;</mo><mi>h</mi><mo>&#x0003C;</mo><mn>0.4</mn></mrow></math></span>。<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>0.3</mn></mrow></math></span> 的放大因子是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02212;</mo><mn>0.5</mn></mrow></math></span>，所以符号逐步交替。第二问中，能量漂移减弱，梯形法仍保持该线性振子的能量。第三问中，输出采样密度可变，给定相同容差时内部步长选择通常相同。</p>
+<p><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html">SciPy solve_ivp 文档</a></p>
+
+      <footer class="source">
+        <p>课程导出对照文件 <code>PHYB57_C22.pdf</code></p>
+        <p><a href="../../tutorials/tutorial-8-ode-initial-value-problems/index.html">Tutorial 8 · 初值问题实验</a> · <a href="../../lectures/chapter-23-ode-boundary-value-problems/index.html">C23 · 常微分方程边值问题</a></p>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

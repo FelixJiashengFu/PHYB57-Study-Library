@@ -3,6 +3,8 @@
 分类：**上课讲义（Lectures）**。
 
 - [网页阅读版](./index.html)
+- [中文运行示例](./practice.html)
+- [可编辑 Notebook](./PHYB57_C21.ipynb)
 - [复习考试版 PDF](./PHYB57_C21_%E6%95%B0%E5%80%BC%E7%A7%AF%E5%88%86_%E5%A4%8D%E4%B9%A0%E8%80%83%E8%AF%95%E7%89%88.pdf)
 - [原版课件 PDF](./PHYB57_C21.pdf)
 

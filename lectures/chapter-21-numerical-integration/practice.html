@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在等距网格上比较五种求积公式，再把累积积分与自适应积分对照。">
+  <title>PHYB57 C21 · 数值积分</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="stylesheet" href="../../assets/study-notes.css">
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到讲解</a>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="breadcrumbs" aria-label="站点导航">
+        <a href="../../index.html#group-lectures">专题库 · 上课讲义</a>
+        <a href="../../course-info/fall-2026/index.html">F2026 课程导览</a>
+        <a href="./index.html">本专题资料</a>
+      </nav>
+      <p class="eyebrow">PHYB57 · C21</p>
+      <h1>数值积分</h1>
+      <p class="lede">在等距网格上比较五种求积公式，再把累积积分与自适应积分对照。</p>
+      <div class="actions"><a class="download" href="./PHYB57_C21.ipynb" download>下载 Jupyter Notebook</a></div>
+    </div>
+  </header>
+  <main class="wrap reading" id="reading">
+    <nav class="toc" aria-label="本页章节">
+      <p>本页章节</p>
+      <ol><li><a href="#section-1">从网格得到求积公式</a></li>
+<li><a href="#section-2">累积积分和自适应积分</a></li>
+<li><a href="#section-3">自测</a></li></ol>
+    </nav>
+    <article aria-label="数值积分">
+<h2 id="section-1">从网格得到求积公式</h2>
+<p>把 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mi>a</mi><mo>&#x0002C;</mo><mi>b</mi><mo stretchy="false">]</mo></mrow></math></span> 分成 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math></span> 段，设 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>b</mi><mo>&#x02212;</mo><mi>a</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mi>N</mi></mrow></math></span>。左、右矩形用各段对应端点，中点法使用每个小区间的中点。梯形法平均相邻端点。经典复合 Simpson 的每块包含两个等长小区间，权重为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002C;</mo><mn>4</mn><mo>&#x0002C;</mo><mn>1</mn></mrow></math></span>，整体要求 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math></span> 为偶数。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>需要的采样</th>
+<th>光滑函数的整体误差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>左、右矩形</td>
+<td>各段左、右端点</td>
+<td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span></td>
+</tr>
+<tr>
+<td>中点</td>
+<td>每段中点</td>
+<td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td>
+</tr>
+<tr>
+<td>梯形</td>
+<td>端点</td>
+<td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td>
+</tr>
+<tr>
+<td>复合 Simpson</td>
+<td>等距端点，偶数个小区间</td>
+<td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td>
+</tr>
+</tbody>
+</table>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>import numpy as np
+from scipy.integrate import cumulative_trapezoid, quad, simpson, trapezoid
+
+
+def estimates(intervals):
+    grid = np.linspace(0, 1, intervals + 1)
+    h = 1 / intervals
+    y = np.exp(grid)
+    return np.array([h*y[:-1].sum(), h*y[1:].sum(),
+                     h*np.exp((grid[:-1] + grid[1:])/2).sum(),
+                     trapezoid(y, x=grid), simpson(y, x=grid)])
+
+
+truth = np.expm1(1.0)
+coarse = np.abs(estimates(12) - truth)
+fine = np.abs(estimates(24) - truth)
+for label, a, b in zip((&quot;Left&quot;, &quot;Right&quot;, &quot;Midpoint&quot;, &quot;Trapezoid&quot;, &quot;Simpson&quot;), coarse, fine):
+    print(f&quot;{label:11}  error {b:.3e}, ratio {a/b:.2f}&quot;)
+np.testing.assert_allclose(coarse/fine, [2, 2, 4, 4, 16], rtol=0.03)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Left         error 3.555e-02, ratio 1.99
+Right        error 3.605e-02, ratio 2.01
+Midpoint     error 1.243e-04, ratio 4.00
+Trapezoid    error 2.486e-04, ratio 4.00
+Simpson      error 2.877e-08, ratio 15.99</pre>
+</div>
+<h2 id="section-2">累积积分和自适应积分</h2>
+<p>已测得样本时，<code>cumulative_trapezoid</code> 给出积分随位置的累积变化。传入 <code>x</code> 可以使用不等距采样，<code>initial=0</code> 保留与样本相同的长度。若能在任意位置调用被积函数，可以用 <code>quad</code>，由算法挑选采样点。其第二个返回值是绝对误差估计，可用解析解独立核对实际误差。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>grid = np.array([0, 0.08, 0.24, 0.51, 0.74, 1.0])
+values = np.exp(grid)
+accumulated = cumulative_trapezoid(values, x=grid, initial=0)
+reference, estimated_error = quad(np.exp, 0, 1)
+assert accumulated.shape == grid.shape
+assert np.isclose(accumulated[-1], trapezoid(values, x=grid))
+assert abs(reference - truth) &lt; 1e-12
+print(f&quot;Samples: {accumulated[-1]:.7f}; quad: {reference:.7f}; estimate={estimated_error:.2e}&quot;)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Samples: 1.7265167; quad: 1.7182818; estimate=1.91e-14</pre>
+</div>
+<h2 id="section-3">自测</h2>
+<p>在等距网格上对 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>x</mi><mn>3</mn></msup></mrow></math></span> 应用 Simpson 并与 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002F;</mo><mn>4</mn></mrow></math></span> 核对。改成不等距网格，观察误差变化。若用中点法处理固定端点观测数据，需要先说明中点值如何获得，插值的误差也会进入积分结果。</p>
+<p><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.simpson.html">SciPy simpson 文档</a></p>
+
+      <footer class="source">
+        <p>课程导出对照文件 <code>PHYB57_C21.pdf</code></p>
+        <p><a href="../../tutorials/tutorial-7-numerical-methods/practice.html">Tutorial 7 · 数值方法四步实验</a></p>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

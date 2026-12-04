@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="对非线性散热杆完成打靶、差分和配点三种求解，比较初始猜值、边界残差与网格误差。">
+  <title>PHYB57 Tutorial 9 · 边值问题实验</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="stylesheet" href="../../assets/study-notes.css">
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到讲解</a>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="breadcrumbs" aria-label="站点导航">
+        <a href="../../index.html#group-tutorials">专题库 · 习题课</a>
+        <a href="../../course-info/fall-2026/index.html">F2026 课程导览</a>
+
+      </nav>
+      <p class="eyebrow">PHYB57 · Tutorial 9</p>
+      <h1>边值问题实验</h1>
+      <p class="lede">对非线性散热杆完成打靶、差分和配点三种求解，比较初始猜值、边界残差与网格误差。</p>
+
+      <div class="actions"><a class="download" href="./tut-9.ipynb" download>下载 Jupyter Notebook</a></div>
+    </div>
+  </header>
+  <main class="wrap reading" id="reading">
+    <nav class="toc" aria-label="本页章节">
+      <p>本页章节</p>
+      <ol><li><a href="#section-1">给热杆加一个非线性项</a></li>
+<li><a href="#section-2">实验一 · 根据右端误差找左端斜率</a></li>
+<li><a href="#section-3">实验二 · 在网格上解非线性方程组</a></li>
+<li><a href="#section-4">实验三 · 配点法与交叉验证</a></li>
+<li><a href="#section-5">自测</a></li></ol>
+    </nav>
+    <article aria-label="边值问题实验">
+<h2 id="section-1">给热杆加一个非线性项</h2>
+<p>设杆的温度变量 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi></mrow></math></span> 满足 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>u</mi><mi>&#x02033;</mi></msup><mo>&#x0003D;</mo><mi>u</mi><mo>&#x0002B;</mo><mi>&#x003B2;</mi><msup><mi>u</mi><mn>3</mn></msup></mrow></math></span>，边界为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0.70</mn></mrow></math></span>、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0.25</mn></mrow></math></span>，取 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi><mo>&#x0003D;</mo><mn>0.6</mn></mrow></math></span>。这一模型用非线性散热项扩展 C23 的稳态热杆。用独立求解路径比较温度和左端斜率。对非线性问题，初始猜测和收敛判据都值得核对。</p>
+<h2 id="section-2">实验一 · 根据右端误差找左端斜率</h2>
+<p>猜 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>u</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>s</mi></mrow></math></span>，积分到 1，取 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>r</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>u</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mi>;</mi><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mn>0.25</mn></mrow></math></span>。先计算两个试探斜率的残差。确定它们夹住零点后，用 Brent 法缩小范围。读出斜率后重新积分并检查两端。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>import numpy as np
+import matplotlib.pyplot as plt
+from scipy.integrate import solve_bvp, solve_ivp
+from scipy.optimize import root, root_scalar
+
+left, right = 0.70, 0.25
+beta = 0.6
+
+
+def source(u):
+    return u + beta*u**3
+
+
+def rhs(x, state):
+    return np.array([state[1], source(state[0])])
+
+
+def integrate(slope):
+    trial = solve_ivp(rhs, (0, 1), [left, slope], dense_output=True,
+                      rtol=1e-10, atol=1e-12)
+    if not trial.success:
+        raise RuntimeError(trial.message)
+    return trial
+
+
+def residual(slope):
+    return integrate(slope).y[0, -1] - right
+
+
+s_low, s_high = -1.3, 0.0
+print(f&quot;Trial residuals: {residual(s_low):+.4f}, {residual(s_high):+.4f}&quot;)
+fit = root_scalar(residual, bracket=(s_low, s_high), method=&quot;brentq&quot;, xtol=1e-11)
+assert fit.converged
+shooting = integrate(fit.root)
+np.testing.assert_allclose(shooting.y[0, [0, -1]], [left, right], atol=1e-9)
+print(f&quot;Fitted left slope: {fit.root:.7f}&quot;)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Trial residuals: -0.6682, +0.9906
+Fitted left slope: -0.7495644</pre>
+</div>
+<h2 id="section-3">实验二 · 在网格上解非线性方程组</h2>
+<p>均匀网格的内部节点满足下式。端点为已知量，内部值一起交给 <code>scipy.optimize.root</code>。用端点间直线作初始化，解完后将整组内部值代回，检查残差。</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mrow><msub><mi>u</mi><mrow><mi>i</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><mn>2</mn><msub><mi>u</mi><mi>i</mi></msub><mo>&#x0002B;</mo><msub><mi>u</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac><mo>&#x02212;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>u</mi><mi>i</mi></msub><mo>&#x0002B;</mo><mi>&#x003B2;</mi><msubsup><mi>u</mi><mi>i</mi><mn>3</mn></msubsup><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn><mo>&#x0002E;</mo></mrow></math>
+</div>
+<p>边界导数可用虚拟点求。利用 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>u</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mn>2</mn><msub><mi>u</mi><mn>0</mn></msub><mo>&#x02212;</mo><msub><mi>u</mi><mn>1</mn></msub><mo>&#x0002B;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00028;</mo><msub><mi>u</mi><mn>0</mn></msub><mo>&#x0002B;</mo><mi>&#x003B2;</mi><msubsup><mi>u</mi><mn>0</mn><mn>3</mn></msubsup><mo stretchy="false">&#x00029;</mo></mrow></math></span>，左端斜率是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msub><mi>u</mi><mn>1</mn></msub><mo>&#x02212;</mo><msub><mi>u</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。它可以和打靶法的斜率直接对照。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>def grid_solution(intervals):
+    mesh = np.linspace(0, 1, intervals + 1)
+    h = 1 / intervals
+
+    def balance(interior):
+        u = np.r_[left, interior, right]
+        return (u[:-2] - 2*u[1:-1] + u[2:])/h**2 - source(u[1:-1])
+
+    guess = np.linspace(left, right, intervals + 1)[1:-1]
+    fitted = root(balance, guess, tol=1e-10)
+    max_residual = np.max(np.abs(balance(fitted.x)))
+    if not fitted.success or max_residual &gt; 1e-8:
+        raise RuntimeError(f&quot;Difference solve: {fitted.message} (residual {max_residual:.2e})&quot;)
+    u = np.r_[left, fitted.x, right]
+    ghost = 2*u[0] - u[1] + h**2*source(u[0])
+    return mesh, u, (u[1] - ghost)/(2*h)
+
+
+for n in (16, 32, 64):
+    mesh, values, slope = grid_solution(n)
+    error = np.max(np.abs(shooting.sol(mesh)[0] - values))
+    print(f&quot;N={n:2d}  max temperature difference={error:.2e}  left slope={slope:.7f}&quot;)
+assert error &lt; 2e-5 and abs(slope - fit.root) &lt; 1e-4</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">N=16  max temperature difference=3.66e-05  left slope=-0.7502524
+N=32  max temperature difference=9.19e-06  left slope=-0.7497365
+N=64  max temperature difference=2.30e-06  left slope=-0.7496074</pre>
+</div>
+<h2 id="section-4">实验三 · 配点法与交叉验证</h2>
+<p>用 <code>solve_bvp</code> 从完整的状态猜测出发。第一行猜温度，第二行猜斜率。分别试直线和常值猜测，检查得到的两条曲线。能从两个猜测收敛到同一个解是这次实验的观察。更改非线性方程后，可能出现多个解或求解失败。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>def bc(a, b):
+    return np.array([a[0] - left, b[0] - right])
+
+
+x0 = np.linspace(0, 1, 9)
+line = np.vstack((left + (right-left)*x0, np.full_like(x0, right-left)))
+flat = np.vstack((np.full_like(x0, (left+right)/2), np.zeros_like(x0)))
+x = np.linspace(0, 1, 201)
+
+for guess in (line, flat):
+    collocation = solve_bvp(rhs, bc, x0, guess, tol=1e-9)
+    if not collocation.success:
+        raise RuntimeError(collocation.message)
+    u = collocation.sol(x)
+    np.testing.assert_allclose(bc(u[:, 0], u[:, -1]), 0, atol=1e-10)
+    np.testing.assert_allclose(u, shooting.sol(x), atol=5e-8, rtol=0)
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8, 3.4))
+mesh, values, _ = grid_solution(16)
+ax1.plot(x, shooting.sol(x)[0], lw=3, label=&quot;Shooting&quot;)
+ax1.plot(x, collocation.sol(x)[0], &quot;--&quot;, label=&quot;Collocation&quot;)
+ax1.plot(mesh, values, &quot;.&quot;, label=&quot;Differences&quot;)
+ax1.set(xlabel=&quot;Position&quot;, ylabel=&quot;Temperature&quot;)
+ax1.legend()
+
+intervals = np.array([16, 32, 64])
+errors = []
+for n in intervals:
+    mesh, values, _ = grid_solution(n)
+    errors.append(np.max(np.abs(collocation.sol(mesh)[0] - values)))
+ax2.loglog(1/intervals, errors, &quot;o-&quot;)
+ax2.set(xlabel=&quot;Grid spacing&quot;, ylabel=&quot;Max difference vs. collocation&quot;)
+assert np.allclose(np.array(errors[:-1])/errors[1:], 4, atol=0.15)
+fig.tight_layout()
+plt.show()</code></pre>
+</div>
+<figure><img src="./example-6-1.png" width="787" height="330" alt="非线性热杆的三种数值解在左图重合，右图展示有限差分误差随网格加密约缩小四倍"></figure>
+<h2 id="section-5">自测</h2>
+<p>当 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> 时，可以用解析解来校验温度和左端斜率。</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>u</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mfrac><mrow><mi>u</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mi>sinh</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mi>u</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mi>sinh</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow><mrow><mi>sinh</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></mfrac><mo>&#x0002E;</mo></mrow></math>
+</div>
+<ol>
+<li>令 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>，重新运行三个求解流程，把温度和左端斜率与解析解对照。</li>
+<li>在打靶法中把积分容差放宽两个数量级，重复对比。判断需要先收紧 IVP 容差，还是先加密差分网格。</li>
+<li>把两个试探斜率都选在已找到的斜率右边，检查残差的符号。Brent 法依赖异号区间。恢复一个在左边、一个在右边的试探值，并复算残差。</li>
+</ol>
+<p><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_bvp.html">SciPy solve_bvp 文档</a></p>
+
+      <footer class="source">
+        <p>课程导出对照文件 <code>tut-9.html</code></p>
+        <p><a href="../../lectures/chapter-23-ode-boundary-value-problems/index.html">C23 · 常微分方程边值问题</a> · <a href="../../tutorials/tutorial-8-ode-initial-value-problems/index.html">Tutorial 8 · 初值问题实验</a></p>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

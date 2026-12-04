@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="PHYB57 Fall 2026 学习路线与 Canvas 导出文件对照。">
+  <title>PHYB57 · Fall 2026 课程导览</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="stylesheet" href="../../assets/study-notes.css">
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到导览</a>
+  <header class="hero"><div class="wrap">
+    <nav class="breadcrumbs" aria-label="站点导航"><a href="../../index.html">PHYB57 专题库</a><a href="../../index.html#group-assignments">作业讲解</a></nav>
+    <p class="eyebrow">PHYB57H3 · Introduction to Scientific Computing</p>
+    <h1>Fall 2026 课程导览</h1>
+    <p class="lede">按学习路线复习，再用 Canvas 模块名和文件名定位讲义与习题课。</p>
+  </div></header>
+  <main class="wrap reading" id="reading">
+    <nav class="toc" aria-label="本页章节"><p>本页章节</p><ol>
+      <li><a href="#route">学习路线</a></li>
+      <li><a href="#lectures">讲义对照</a></li>
+      <li><a href="#tutorials">Tutorial 对照</a></li>
+      <li><a href="#jupyter">运行 Notebook</a></li>
+      <li><a href="#scope">导出范围</a></li>
+    </ol></nav>
+    <article aria-label="Fall 2026 课程导览">
+      <h2 id="route">学习路线</h2>
+      <ol>
+        <li><strong>Python 基础。</strong> 先读 C1–C5，做 Tutorial 1–3，再用 Problem Set 1 检查基本语法、函数和数据类型。</li>
+        <li><strong>计算成本与数据。</strong> C8 / C8-1 和 Tutorial 4 讨论规模与耗时。C9 解释浮点误差，C11–C12 和 Tutorial 5 走通读入、保存与作图。</li>
+        <li><strong>从数据建模。</strong> C16 与 Tutorial 6 给出回归和残差检验，C17 介绍插值。Problem Set 2 串联复杂度、浮点数与最小二乘。</li>
+        <li><strong>数值分析。</strong> C19–C21 与 Tutorial 7 连接求根、微分与积分。用 Problem Set 3 检查数值解和网格的对应。</li>
+        <li><strong>求解微分方程。</strong> C22 和 Tutorial 8 解决初值问题，C23 和 Tutorial 9 解决边值问题。Problem Set 4 练习复合求积和 RK4。</li>
+      </ol>
+
+      <h2 id="lectures">讲义对照</h2>
+      <p>Canvas 的 Lecture 编号记录模块顺序，C 编号来自 PDF 文件名。Lecture4 包含三份 PDF。Lecture4 的 C8 与 Lecture5 的 C8-1 共有同样的 9 页内容，因此共用一个阅读入口。</p>
+      <div class="table-scroll" tabindex="0" aria-label="讲义对照表，可横向滚动"><table>
+        <thead><tr><th scope="col">Canvas 模块</th><th scope="col">导出文件</th><th scope="col">学习库入口</th></tr></thead>
+        <tbody>
+          <tr><td>Lecture1</td><td><code>PHYB57_C1.pdf</code></td><td><a href="../../lectures/chapter-1-python-calculator-logic/index.html">C1 Python 计算、Jupyter 与布尔逻辑</a></td></tr>
+          <tr><td>Lecture2</td><td><code>PHYB57_C2.pdf</code></td><td><a href="../../lectures/chapter-2-variables-data-structures/index.html">C2 变量、字符串、容器与 NumPy</a></td></tr>
+          <tr><td>Lecture3</td><td><code>PHYB57_C3.pdf</code></td><td><a href="../../lectures/chapter-3-functions/index.html">C3 函数、参数与作用域</a></td></tr>
+          <tr><td>Lecture4</td><td><code>PHYB57_C4.pdf</code><br><code>PHYB57_C5.pdf</code><br><code>PHYB57_C8.pdf</code></td><td><a href="../../lectures/chapter-4-conditionals/index.html">C4 条件判断</a><br><a href="../../lectures/chapter-5-loops-comprehensions/index.html">C5 循环与推导式</a><br><a href="../../lectures/chapter-8-1-complexity/index.html">C8 / C8-1 复杂度与性能分析</a></td></tr>
+          <tr><td>Lecture5</td><td><code>PHYB57_C8-1.pdf</code></td><td><a href="../../lectures/chapter-8-1-complexity/index.html">C8 / C8-1 复杂度与性能分析</a></td></tr>
+          <tr><td>Lecture6</td><td><code>PHYB57_C9.pdf</code></td><td><a href="../../lectures/chapter-9-number-representation/index.html">C9 进制、双精度浮点数与舍入</a></td></tr>
+          <tr><td>Lecture7</td><td><code>PHYB57_C11.pdf</code></td><td><a href="../../lectures/chapter-11-file-io/index.html">C11 TXT、CSV、Pickle、JSON、HDF5</a></td></tr>
+          <tr><td>Lecture8</td><td><code>PHYB57_C12.pdf</code></td><td><a href="../../lectures/chapter-12-plotting-animation/index.html">C12 科学绘图、地图与动画</a></td></tr>
+          <tr><td>Lecture9</td><td><code>PHYB57_C16_1.pdf</code></td><td><a href="../../lectures/chapter-16-least-squares-regression/practice.html">C16 上篇与下篇 · 最小二乘、非线性回归与过拟合</a></td></tr>
+          <tr><td>Lecture10</td><td><code>PHYB57_C16_2.pdf</code></td><td><a href="../../lectures/chapter-16-least-squares-regression/practice.html">C16 上篇与下篇 · 最小二乘、非线性回归与过拟合</a></td></tr>
+          <tr><td>Lecture11</td><td><code>PHYB57_C17.pdf</code></td><td><a href="../../lectures/chapter-17-interpolation/practice.html">C17 线性插值、三次样条与差商</a></td></tr>
+          <tr><td>Lecture12</td><td><code>PHYB57_C19.pdf</code></td><td><a href="../../lectures/chapter-19-root-finding/practice.html">C19 二分法、Newton 法与求解状态</a></td></tr>
+          <tr><td>Lecture13</td><td><code>PHYB57_C20.pdf</code></td><td><a href="../../lectures/chapter-20-numerical-differentiation/practice.html">C20 数值微分、误差阶与去噪</a></td></tr>
+          <tr><td>Lecture14</td><td><code>PHYB57_C21.pdf</code></td><td><a href="../../lectures/chapter-21-numerical-integration/practice.html">C21 求积公式、误差阶与 SciPy 积分</a></td></tr>
+          <tr><td>Lecture15</td><td><code>PHYB57_C22.pdf</code></td><td><a href="../../lectures/chapter-22-ode-initial-value-problems/index.html">C22 初值问题、Runge–Kutta 与刚性</a></td></tr>
+          <tr><td>Lecture17</td><td><code>PHYB57_C23.pdf</code></td><td><a href="../../lectures/chapter-23-ode-boundary-value-problems/index.html">C23 边值问题、打靶、差分与配点</a></td></tr>
+        </tbody>
+      </table></div>
+      <p>导出模块从 Lecture15 跳到 Lecture17。C23 对应 Lecture17。</p>
+
+      <h2 id="tutorials">Tutorial 对照</h2>
+      <div class="table-scroll" tabindex="0" aria-label="Tutorial 对照表，可横向滚动"><table>
+        <thead><tr><th scope="col">习题课</th><th scope="col">导出文件</th><th scope="col">学习库入口</th></tr></thead>
+        <tbody>
+          <tr><td>Tutorial 1</td><td><code>tut-1.html</code></td><td><a href="../../tutorials/tutorials-1-3/index.html#Tutorial-1">Python 与 Jupyter 基础</a></td></tr>
+          <tr><td>Tutorial 2</td><td><code>tut-2.html</code></td><td><a href="../../tutorials/tutorials-1-3/index.html#Tutorial-2">列表、元组、集合与字典</a></td></tr>
+          <tr><td>Tutorial 3</td><td><code>tut-3.html</code></td><td><a href="../../tutorials/tutorials-1-3/index.html#Tutorial-3">分支、循环、推导式与函数</a></td></tr>
+          <tr><td>Tutorial 4</td><td><code>tut-4.html</code></td><td><a href="../../tutorials/algorithm-complexity-big-o/index.html">Big-O 与实测计时</a></td></tr>
+          <tr><td>Tutorial 5</td><td><code>tut-5.html</code></td><td><a href="../../tutorials/tutorial-5-file-io-plotting/practice.html">文本文件、NumPy 与绘图</a></td></tr>
+          <tr><td>Tutorial 6</td><td><code>tut-6.html</code></td><td><a href="../../tutorials/tutorial-6-least-squares/practice.html">最小二乘、非线性拟合与残差</a></td></tr>
+          <tr><td>Tutorial 7</td><td><code>tut-7.html</code></td><td><a href="../../tutorials/tutorial-7-numerical-methods/practice.html">插值、求根、数值微分与数值积分</a></td></tr>
+          <tr><td>Tutorial 8</td><td><code>tut-8.html</code></td><td><a href="../../tutorials/tutorial-8-ode-initial-value-problems/index.html">初值问题、数值稳定性与刚性</a></td></tr>
+          <tr><td>Tutorial 9</td><td><code>tut-9.html</code></td><td><a href="../../tutorials/tutorial-9-ode-boundary-value-problems/index.html">边值问题、斜率反演和网格验证</a></td></tr>
+        </tbody>
+      </table></div>
+
+      <h2 id="jupyter">运行 Notebook</h2>
+      <p>下载要练习的 <code>.ipynb</code>。在 Python 虚拟环境中安装依赖，启动 Jupyter，选择 Python 3 内核并从第一格运行。新写的讲义、习题与作业 Notebook 都有运行检查。</p>
+      <div class="code"><pre tabindex="0" aria-label="Jupyter 安装与启动"><code>python -m pip install notebook numpy scipy matplotlib
+python -m notebook</code></pre></div>
+      <p>C11 的部分文件格式示例另用 pandas 和 h5py，C12 的地图示例另用 Cartopy。</p>
+      <p><a href="../../index.html#group-assignments">浏览 Problem Set 1–4 的中英对照讲解和原始提交</a></p>
+
+      <h2 id="scope">导出范围</h2>
+      <p>课程导出于 2026 年 12 月 3 日（多伦多时间），包含 18 份讲义 PDF、9 份 Tutorial 网页和 3 个导出工具文件。<code>viewer/course-data.js</code> 提供模块与文件的对应关系，<code>index.html</code> 和 <code>viewer/bundle.js</code> 用于 Canvas 离线浏览。导出中的作业、讨论、测验列表均为空。作业讲解来自单独提供的四份 HTML。</p>
+      <p><a href="../syllabus-f24/index.html">查阅 F2024 历史大纲</a></p>
+    </article>
+  </main>
+</body>
+</html>

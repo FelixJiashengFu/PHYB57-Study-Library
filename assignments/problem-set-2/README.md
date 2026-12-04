@@ -1,10 +1,12 @@
-# PHYB57 Problem Set 2：中文完整解答
+# PHYB57 Problem Set 2 · 递归、浮点数与回归
 
-分类：**作业（Assignments）**。
+递归调用量、0.1 的 binary64 位模式，以及直线回归和参数标准误差。
 
-- [网页阅读版](./index.html)
-- [中文完整解答 PDF](./PHYB57_problem_set_2_%E4%B8%AD%E6%96%87%E5%AE%8C%E6%95%B4%E8%A7%A3%E7%AD%94.pdf)
+Recursive complexity, the binary64 encoding of 0.1, and linear regression with standard errors.
 
-用户提供的 10 页中文解答，覆盖作业二的三部分：递归与复杂度、双精度浮点数、线性最小二乘回归。依据原题及所附 100 组实验数据，按题号给出推导、关键 Python 代码、计算结果及图表，对应教材第 8、9、16 章（见 [C8-1](../../lectures/chapter-8-1-complexity/index.html)、[C9](../../lectures/chapter-9-number-representation/index.html)、[C16](../../lectures/chapter-16-least-squares-regression/index.html)）。
+- [中英对照讲解 / Bilingual walkthrough](./index.html)
+- [可编辑 Notebook / Editable notebook](./PHYB57_PS2.ipynb)
+- [原始提交 / Original submission](./submission/2%20Jiasheng%20Fu.html)
+- [既有中文讲解 PDF](./PHYB57_problem_set_2_%E4%B8%AD%E6%96%87%E5%AE%8C%E6%95%B4%E8%A7%A3%E7%AD%94.pdf)
 
-文件按用户提供的原样保存，未改动内容，也没有重新运行其中的代码。
+第 3 题的原始 Excel 工作簿未随提交 HTML 提供。讲解页引用提交中保存的结果，Notebook 用标明的示例数据复现计算。

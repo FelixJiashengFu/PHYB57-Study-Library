@@ -1,10 +1,10 @@
-# PHYB57 Problem Set 1
+# PHYB57 Problem Set 1 · Python 基础与几何计算
 
-分类：**作业（Assignments）**。
+字符串与字典、几何函数、数组奇数计数，附运行结果与逐项解释。
 
-- [网页阅读版](./index.html)
-- [原始 HTML 文件](./PHYB57%20set%201%20Jiasheng%20Fu.html)
+Strings and dictionaries, geometry functions, and counting odd integers in an array.
 
-本专题收录用户提供的 `PHYB57 set 1 Jiasheng Fu.html`。内容是 Problem Set 1 的 Python 解答及已保存的输出，涵盖字符串、字典、几何计算和数组计数等题目。原 HTML 按字节保留；`index.html` 只增加返回分类目录和下载链接，方便在线阅读。这里没有重新运行或评判作业答案。
-
-原文件标题含姓名，公开页面也会显示该姓名。数学排版使用外部 MathJax，可能需要联网。
+- [中英对照讲解 / Bilingual walkthrough](./index.html)
+- [可编辑 Notebook / Editable notebook](./PHYB57_PS1.ipynb)
+- [原始提交 / Original submission](./submission/PHYB57%20set%201%20Jiasheng%20Fu.html)
+- [库内旧版 HTML](./PHYB57%20set%201%20Jiasheng%20Fu.html)
