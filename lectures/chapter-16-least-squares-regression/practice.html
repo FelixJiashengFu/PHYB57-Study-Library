@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从设计矩阵、残差正交到非线性拟合，用同一组数据区分模型与误差尺度。">
+  <title>PHYB57 C16 · 最小二乘回归</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="stylesheet" href="../../assets/study-notes.css">
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到讲解</a>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="breadcrumbs" aria-label="站点导航">
+        <a href="../../index.html#group-lectures">专题库 · 上课讲义</a>
+        <a href="../../course-info/fall-2026/index.html">F2026 课程导览</a>
+        <a href="./index.html">本专题资料</a>
+      </nav>
+      <p class="eyebrow">PHYB57 · C16</p>
+      <h1>最小二乘回归</h1>
+      <p class="lede">从设计矩阵、残差正交到非线性拟合，用同一组数据区分模型与误差尺度。</p>
+      <div class="actions"><a class="download" href="./PHYB57_C16.ipynb" download>下载 Jupyter Notebook</a></div>
+    </div>
+  </header>
+  <main class="wrap reading" id="reading">
+    <nav class="toc" aria-label="本页章节">
+      <p>本页章节</p>
+      <ol><li><a href="#section-1">用设计矩阵写出拟合</a></li>
+<li><a href="#section-2">对数线性化会改变误差尺度</a></li>
+<li><a href="#section-3">用留出点判断过拟合</a></li>
+<li><a href="#section-4">自测</a></li></ol>
+    </nav>
+    <article aria-label="最小二乘回归">
+<h2 id="section-1">用设计矩阵写出拟合</h2>
+<p>若模型对系数线性，把基函数 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003D5;</mi><mi>j</mi></msub><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> 放进设计矩阵 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi></mrow></math></span>。最小化 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo fence="false" stretchy="false">&#x02016;</mo><mi>A</mi><mi>&#x003B1;</mi><mo>&#x02212;</mo><mi>y</mi><msubsup><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn><mn>2</mn></msubsup></mrow></math></span> 时，梯度为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><msup><mi>A</mi><mi mathvariant="sans-serif">T</mi></msup><mo stretchy="false">&#x00028;</mo><mi>A</mi><mi>&#x003B1;</mi><mo>&#x02212;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>，故残差与矩阵的每一列正交。满列秩时解唯一。计算上直接用 <code>lstsq</code>，因为显式使用 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>A</mi><mi mathvariant="sans-serif">T</mi></msup><mi>A</mi></mrow></math></span> 会让二范数条件数平方。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>import numpy as np
+import matplotlib.pyplot as plt
+from numpy.polynomial import Polynomial
+from scipy.optimize import curve_fit
+
+rng = np.random.default_rng(57)
+x = np.linspace(-1.2, 1.2, 25)
+y = 1.65*x + 0.4 + rng.normal(0, 0.09, x.size)
+A = np.column_stack((x, np.ones_like(x)))
+coef, _, rank, _ = np.linalg.lstsq(A, y, rcond=None)
+residual = y - A @ coef
+
+print(f&quot;Slope={coef[0]:.4f}; intercept={coef[1]:.4f}; rank={rank}&quot;)
+assert rank == 2
+np.testing.assert_allclose(A.T @ residual, 0, atol=1e-12)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Slope=1.6131; intercept=0.4072; rank=2</pre>
+</div>
+<h2 id="section-2">对数线性化会改变误差尺度</h2>
+<p>对于 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mi>a</mi><msup><mi>e</mi><mrow><mo>&#x02212;</mo><mi>k</mi><mi>x</mi></mrow></msup></mrow></math></span>，当 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003E;</mo><mn>0</mn></mrow></math></span> 可用 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>log</mi><mi>y</mi><mo>&#x0003D;</mo><mi>log</mi><mi>a</mi><mo>&#x02212;</mo><mi>k</mi><mi>x</mi></mrow></math></span> 拟合。原始尺度的直接拟合最小化平方绝对误差。对数拟合则最小化对数误差，接近强调相对偏差。幂律 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mi>a</mi><msup><mi>x</mi><mi>b</mi></msup></mrow></math></span> 还要求 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003E;</mo><mn>0</mn></mrow></math></span>，线性化后的自变量为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>log</mi><mi>x</mi></mrow></math></span>。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>t = np.linspace(0, 4, 22)
+observed = 2.8*np.exp(-0.55*t) + rng.normal(0, 0.10, t.size)
+assert np.all(observed &gt; 0)
+
+
+def decay(t, scale, rate):
+    return scale*np.exp(-rate*t)
+
+
+log_slope, log_intercept = np.polyfit(t, np.log(observed), 1)
+log_fit = (np.exp(log_intercept), -log_slope)
+raw_fit, _ = curve_fit(decay, t, observed, p0=(3, 0.5), bounds=(0, np.inf))
+log_rss = np.sum((observed - decay(t, *log_fit))**2)
+raw_rss = np.sum((observed - decay(t, *raw_fit))**2)
+assert raw_rss &lt;= log_rss + 1e-10
+print(f&quot;Raw-scale SSE: direct={raw_rss:.4f}, log-fit={log_rss:.4f}&quot;)
+
+fig, ax = plt.subplots(figsize=(7, 3.3))
+ax.scatter(t, observed, label=&quot;Observations&quot;)
+ax.plot(t, decay(t, *raw_fit), label=&quot;Direct fit&quot;)
+ax.plot(t, decay(t, *log_fit), &quot;--&quot;, label=&quot;Fit in log space&quot;)
+ax.set(xlabel=&quot;Time&quot;, ylabel=&quot;Signal&quot;)
+ax.legend()
+fig.tight_layout()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Raw-scale SSE: direct=0.2134, log-fit=0.2727</pre>
+</div>
+<figure><img src="./example-4-1.png" width="690" height="320" alt="同一组指数衰减样本上的两条拟合曲线，分别通过原始尺度拟合和对数线性拟合得到"></figure>
+<h2 id="section-3">用留出点判断过拟合</h2>
+<p>高阶多项式沿用相同的线性最小二乘框架。测试时把一部分点从拟合中留出。只看训练误差容易把噪声当成结构。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>train = np.arange(2, x.size - 2, 3)
+test = np.setdiff1d(np.arange(x.size), train)
+errors = {}
+for degree in (1, len(train) - 1):
+    model = Polynomial.fit(x[train], y[train], degree)
+    errors[degree] = tuple(np.linalg.norm(model(x[i]) - y[i])/np.sqrt(i.size)
+                           for i in (train, test))
+    print(f&quot;Degree {degree}: train RMSE={errors[degree][0]:.4f}, holdout RMSE={errors[degree][1]:.4f}&quot;)
+assert errors[len(train) - 1][0] &lt; errors[1][0]
+assert errors[len(train) - 1][1] &gt; errors[1][1]</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Degree 1: train RMSE=0.0501, holdout RMSE=0.0967</pre>
+<pre class="output" tabindex="0" aria-label="示例输出">
+Degree 6: train RMSE=0.0000, holdout RMSE=0.4279</pre>
+</div>
+<h2 id="section-4">自测</h2>
+<p>把设计矩阵的常数列复制一遍。此时秩保持 2，三列系数之间可分摊同一截距。再把数据改为乘性噪声，比较对数与直接拟合在两种误差尺度下的表现。</p>
+
+      <footer class="source">
+        <p>课程导出对照文件 <code>PHYB57_C16_1.pdf、PHYB57_C16_2.pdf</code></p>
+        <p><a href="../../tutorials/tutorial-6-least-squares/practice.html">Tutorial 6 · 回归与残差诊断</a></p>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

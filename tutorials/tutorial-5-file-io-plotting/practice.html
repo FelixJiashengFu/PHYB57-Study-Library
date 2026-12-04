@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="完成从文本与数值文件到带单位图表的一次小型实验。">
+  <title>PHYB57 Tutorial 5 · 文本读写与二维绘图</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="stylesheet" href="../../assets/study-notes.css">
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到讲解</a>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="breadcrumbs" aria-label="站点导航">
+        <a href="../../index.html#group-tutorials">专题库 · 习题课</a>
+        <a href="../../course-info/fall-2026/index.html">F2026 课程导览</a>
+        <a href="./index.html">本专题资料</a>
+      </nav>
+      <p class="eyebrow">PHYB57 · Tutorial 5</p>
+      <h1>文本读写与二维绘图</h1>
+      <p class="lede">完成从文本与数值文件到带单位图表的一次小型实验。</p>
+      <div class="actions"><a class="download" href="./tut-5.ipynb" download>下载 Jupyter Notebook</a></div>
+    </div>
+  </header>
+  <main class="wrap reading" id="reading">
+    <nav class="toc" aria-label="本页章节">
+      <p>本页章节</p>
+      <ol><li><a href="#section-1">把实验记录写进文本文件</a></li>
+<li><a href="#section-2">保存并读回数字列</a></li>
+<li><a href="#section-3">把读回的数据作图</a></li>
+<li><a href="#section-4">自测</a></li></ol>
+    </nav>
+    <article aria-label="文本读写与二维绘图">
+<h2 id="section-1">把实验记录写进文本文件</h2>
+<p>首先保存运行说明。<code>w</code> 打开时会清空同名文件，<code>a</code> 追加到文件尾，<code>r</code> 读已有文件。<code>with</code> 在离开代码块时关闭文件。这里用临时目录，反复运行不会覆盖学习目录中的资料。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>from pathlib import Path
+from tempfile import TemporaryDirectory
+import numpy as np
+import matplotlib.pyplot as plt
+
+with TemporaryDirectory() as tmp:
+    log = Path(tmp) / &quot;lab.txt&quot;
+    with log.open(&quot;w&quot;, encoding=&quot;utf-8&quot;) as file:
+        file.write(&quot;实验：比较两种阻尼\n&quot;)
+    with log.open(&quot;a&quot;, encoding=&quot;utf-8&quot;) as file:
+        file.write(&quot;时间以秒计，位移以厘米计。\n&quot;)
+    with log.open(&quot;r&quot;, encoding=&quot;utf-8&quot;) as file:
+        records = [line.rstrip(&quot;\n&quot;) for line in file]
+
+assert len(records) == 2
+print(&quot;\n&quot;.join(records))</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">实验：比较两种阻尼
+时间以秒计，位移以厘米计。</pre>
+</div>
+<h2 id="section-2">保存并读回数字列</h2>
+<p>生成两个衰减振荡 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>A</mi><msup><mi>e</mi><mrow><mo>&#x02212;</mo><mi>&#x003B3;</mi><mi>t</mi></mrow></msup><mi>cos</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003C9;</mi><mi>t</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。第一列是时间，后两列是位移。NumPy 的文本接口适合纯数值表格。写入精度、分隔符和表头都要和读入方式相配。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>time = np.linspace(0, 4.8, 241)
+mode_a = 1.8*np.exp(-0.22*time)*np.cos(5.2*time)
+mode_b = 1.8*np.exp(-0.65*time)*np.cos(5.2*time)
+data = np.column_stack((time, mode_a, mode_b))
+with TemporaryDirectory() as tmp:
+    path = Path(tmp) / &quot;ringdown.csv&quot;
+    np.savetxt(path, data, fmt=&quot;%.7f&quot;, delimiter=&quot;,&quot;, header=&quot;time_s,a_cm,b_cm&quot;)
+    readback = np.loadtxt(path, delimiter=&quot;,&quot;, ndmin=2)
+
+np.testing.assert_allclose(readback, data, atol=5.1e-8, rtol=0)
+print(f&quot;Read {readback.shape[0]} rows, {readback.shape[1]} columns&quot;)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Read 241 rows, 3 columns</pre>
+</div>
+<h2 id="section-3">把读回的数据作图</h2>
+<p>两条曲线用不同线型，每隔一小段添加点形标记，灰度下也易区分。坐标轴写出量和单位。图例说明两个参数值，标题说明实际比较的现象。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>t, a, b = readback.T
+fig, ax = plt.subplots(figsize=(7, 3.4))
+ax.plot(t, a, &quot;o-&quot;, markevery=18, ms=3, label=&quot;Damping 0.22 / s&quot;)
+ax.plot(t, b, &quot;s--&quot;, markevery=18, ms=3, label=&quot;Damping 0.65 / s&quot;)
+ax.set(xlabel=&quot;Time (s)&quot;, ylabel=&quot;Displacement (cm)&quot;, title=&quot;Damped oscillations&quot;)
+ax.legend()
+fig.tight_layout()
+plt.show()</code></pre>
+</div>
+<figure><img src="./example-6-1.png" width="689" height="329" alt="两条阻尼振荡从同一位移起步，阻尼系数较大的曲线振幅衰减更快"></figure>
+<h2 id="section-4">自测</h2>
+<p>把输出精度改成两位小数。预估每个数最大会偏离多少，再改用相应容差核对。将写入分隔符改为制表符时，读取的分隔符也要一起更新。次序搞错时，可以查看首行表头与数组的形状。</p>
+
+      <footer class="source">
+        <p>课程导出对照文件 <code>tut-5.html</code></p>
+
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

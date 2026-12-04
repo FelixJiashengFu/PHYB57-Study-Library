@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用同一组传感器样本练习插值、求根、差分与积分，并用解析结果核对。">
+  <title>PHYB57 Tutorial 7 · 数值方法四步实验</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="stylesheet" href="../../assets/study-notes.css">
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到讲解</a>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="breadcrumbs" aria-label="站点导航">
+        <a href="../../index.html#group-tutorials">专题库 · 习题课</a>
+        <a href="../../course-info/fall-2026/index.html">F2026 课程导览</a>
+        <a href="./index.html">本专题资料</a>
+      </nav>
+      <p class="eyebrow">PHYB57 · Tutorial 7</p>
+      <h1>数值方法四步实验</h1>
+      <p class="lede">用同一组传感器样本练习插值、求根、差分与积分，并用解析结果核对。</p>
+      <div class="actions"><a class="download" href="./tut-7.ipynb" download>下载 Jupyter Notebook</a></div>
+    </div>
+  </header>
+  <main class="wrap reading" id="reading">
+    <nav class="toc" aria-label="本页章节">
+      <p>本页章节</p>
+      <ol><li><a href="#section-1">用一组有解析解的样本贯穿四种方法</a></li>
+<li><a href="#section-2">插值和阈值时间</a></li>
+<li><a href="#section-3">从速度估算加速度</a></li>
+<li><a href="#section-4">积分给出净位移</a></li>
+<li><a href="#section-5">自测</a></li></ol>
+    </nav>
+    <article aria-label="数值方法四步实验">
+<h2 id="section-1">用一组有解析解的样本贯穿四种方法</h2>
+<p>设传感器在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0</mn><mo>&#x02264;</mo><mi>t</mi><mo>&#x02264;</mo><mn>4</mn></mrow></math></span> 测得速度 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>2.4</mn><mo>&#x02212;</mo><mn>0.32</mn><msup><mi>t</mi><mn>2</mn></msup></mrow></math></span>。只提供每隔 0.2 秒的样本给数值方法。最后再和公式核对。本实验还可以任意改变点数，观察插值与求积结果如何随网格改变。</p>
+<h2 id="section-2">插值和阈值时间</h2>
+<p>线性插值只连接相邻点。三次样条在本例也能复现底层二次函数。对 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>1</mn></mrow></math></span> 的触发时刻，将插值器减去阈值，先从样本找到左右端点，再用二分或 Brent 法求根。Newton 法也可以利用样条导数，出发前要选定义域内、斜率足够大的点。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>import numpy as np
+from scipy.interpolate import CubicSpline
+from scipy.optimize import root_scalar
+from scipy.integrate import quad, simpson, trapezoid
+
+
+def velocity(t):
+    return 2.4 - 0.32*t**2
+
+
+t = np.linspace(0, 4, 21)
+v = velocity(t)
+linear_value = np.interp(1.35, t, v)
+spline = CubicSpline(t, v, extrapolate=False)
+np.testing.assert_allclose(spline(t), v, atol=1e-13)
+print(f&quot;At 1.35 s: linear={linear_value:.6f}; spline={spline(1.35):.6f}&quot;)
+
+crossing = np.flatnonzero((v[:-1] &gt; 1) &amp; (v[1:] &lt;= 1))[0]
+found = root_scalar(lambda x: spline(x) - 1, bracket=t[crossing:crossing+2], method=&quot;brentq&quot;)
+assert found.converged
+np.testing.assert_allclose(found.root, np.sqrt(1.4/0.32), atol=1e-10)
+print(f&quot;Trigger time {found.root:.7f} s&quot;)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">At 1.35 s: linear=1.814400; spline=1.816800
+Trigger time 2.0916501 s</pre>
+</div>
+<h2 id="section-3">从速度估算加速度</h2>
+<p>前向差分输出对应每一段的左端时间。中心差分输出对应内部节点，两者要用对齐的时间轴和解析导数比较。样本误差会经过除以步长放大。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>h = t[1] - t[0]
+forward = np.diff(v) / h
+center = (v[2:] - v[:-2]) / (2*h)
+forward_error = np.max(np.abs(forward + 0.64*t[:-1]))
+center_error = np.max(np.abs(center + 0.64*t[1:-1]))
+print(f&quot;Max acceleration error: forward={forward_error:.4f}; centered={center_error:.2e}&quot;)
+assert center_error &lt; 1e-12 and forward_error &gt; 0.01</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Max acceleration error: forward=0.0640; centered=1.78e-15</pre>
+</div>
+<h2 id="section-4">积分给出净位移</h2>
+<p>速度为负的部分会减少净位移。固定样本可传给梯形或 Simpson；可以调用函数时，也可比较中点或 <code>quad</code>。要估总路程，需要对 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mi>v</mi><mo stretchy="false">&#x0007C;</mo></mrow></math></span> 积分，在过零点分段有助于处理折点。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>left = h*v[:-1].sum()
+right = h*v[1:].sum()
+midpoint = h*velocity((t[:-1]+t[1:])/2).sum()
+trap = trapezoid(v, x=t)
+sim = simpson(v, x=t)
+adaptive, _ = quad(velocity, t[0], t[-1])
+exact = 2.4*4 - 0.32*4**3/3
+print(f&quot;Net displacement: left={left:.5f}, right={right:.5f}, midpoint={midpoint:.5f}&quot;)
+print(f&quot;Trapezoid={trap:.5f}, Simpson={sim:.5f}, quad={adaptive:.5f}&quot;)
+np.testing.assert_allclose([sim, adaptive], exact, atol=1e-12)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Net displacement: left=3.27680, right=2.25280, midpoint=2.77760
+Trapezoid=2.76480, Simpson=2.77333, quad=2.77333</pre>
+</div>
+<h2 id="section-5">自测</h2>
+<p>把样本减到 11 个，比较阈值时间和各方法的位移误差。然后在速度上加小幅噪声，再算加速度。观察哪些输出变化最明显，选择适合比较的误差单位。</p>
+
+      <footer class="source">
+        <p>课程导出对照文件 <code>tut-7.html</code></p>
+        <p><a href="../../lectures/chapter-17-interpolation/practice.html">C17 · 插值</a> · <a href="../../lectures/chapter-19-root-finding/practice.html">C19 · 数值求根</a> · <a href="../../lectures/chapter-20-numerical-differentiation/practice.html">C20 · 数值微分</a> · <a href="../../lectures/chapter-21-numerical-integration/practice.html">C21 · 数值积分</a></p>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

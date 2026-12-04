@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用有阻尼摆练习固定步长与自适应求解，通过收敛阶和能量检查参数影响。">
+  <title>PHYB57 Tutorial 8 · 初值问题实验</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="stylesheet" href="../../assets/study-notes.css">
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到讲解</a>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="breadcrumbs" aria-label="站点导航">
+        <a href="../../index.html#group-tutorials">专题库 · 习题课</a>
+        <a href="../../course-info/fall-2026/index.html">F2026 课程导览</a>
+
+      </nav>
+      <p class="eyebrow">PHYB57 · Tutorial 8</p>
+      <h1>初值问题实验</h1>
+      <p class="lede">用有阻尼摆练习固定步长与自适应求解，通过收敛阶和能量检查参数影响。</p>
+      <div class="actions"><a class="download" href="./tut-8.ipynb" download>下载 Jupyter Notebook</a></div>
+    </div>
+  </header>
+  <main class="wrap reading" id="reading">
+    <nav class="toc" aria-label="本页章节">
+      <p>本页章节</p>
+      <ol><li><a href="#section-1">先写状态，再设计实验</a></li>
+<li><a href="#section-2">实验一 · 比较五种步进方法</a></li>
+<li><a href="#section-3">实验二 · 物理量也要核对</a></li>
+<li><a href="#section-4">实验三 · 耦合和刚性</a></li>
+<li><a href="#section-5">改参数做自测</a></li></ol>
+    </nav>
+    <article aria-label="初值问题实验">
+<h2 id="section-1">先写状态，再设计实验</h2>
+<p>对有阻尼摆取状态 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>&#x003B8;</mi><mo>&#x0002C;</mo><mi>v</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>，其中 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi><mo>&#x0003D;</mo><mover><mi>&#x003B8;</mi><mo>&#x002D9;</mo></mover></mrow></math></span>。令频率 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003C9;</mi><mo>&#x0003D;</mo><mn>1.4</mn></mrow></math></span>、阻尼系数 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi><mo>&#x0003D;</mo><mn>0.32</mn></mrow></math></span>，则 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo>&#x0002C;</mo><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>v</mi><mo>&#x0002C;</mo><mo>&#x02212;</mo><msup><mi>&#x003C9;</mi><mn>2</mn></msup><mi>sin</mi><mi>&#x003B8;</mi><mo>&#x02212;</mo><mi>c</mi><mi>v</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。初态是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B8;</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>1.05</mn></mrow></math></span>、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>。用同一组输出时间比较显式欧拉、隐式欧拉、Heun、隐式梯形法和 RK4，参考解由高精度 DOP853 产生。</p>
+<p>开始之前先预测两个现象。将步长减半时，RK4 的角度误差会比显式欧拉缩小得更快。阻尼摆的真实总能量应下降，显式欧拉在较粗步长下可能高估能量。</p>
+<h2 id="section-2">实验一 · 比较五种步进方法</h2>
+<p>显式欧拉取当前斜率。Heun 先进行欧拉预测，再把预测点与起点的斜率平均。RK4 取一次起点、两次中点和一次终点斜率。对隐式欧拉和隐式梯形，分别用权重 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>w</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math></span> 和 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>w</mi><mo>&#x0003D;</mo><mn>1</mn><mo>&#x0002F;</mo><mn>2</mn></mrow></math></span>，每一步对未知的下一状态 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>z</mi></mrow></math></span> 求根。</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>z</mi><mo>&#x02212;</mo><msub><mi>y</mi><mi>n</mi></msub><mo>&#x02212;</mo><mi>h</mi><mo minsize="1.2em" maxsize="1.2em">[</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mi>w</mi><mo stretchy="false">&#x00029;</mo><mi>F</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>n</mi></msub><mo>&#x0002C;</mo><msub><mi>y</mi><mi>n</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mi>w</mi><mi>F</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0002C;</mo><mi>z</mi><mo stretchy="false">&#x00029;</mo><mo minsize="1.2em" maxsize="1.2em">]</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math>
+</div>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>from functools import partial
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.integrate import solve_ivp
+from scipy.optimize import root
+
+omega, damping = 1.4, 0.32
+initial = np.array([1.05, 0.0])
+finish = 8.0
+
+
+def pendulum(t, y):
+    angle, velocity = y
+    return np.array([velocity, -omega**2*np.sin(angle) - damping*velocity])
+
+
+def euler(t, y, h):
+    return y + h*pendulum(t, y)
+
+
+def heun(t, y, h):
+    first = pendulum(t, y)
+    predicted = y + h*first
+    return y + h*(first + pendulum(t + h, predicted))/2
+
+
+def implicit(t, y, h, weight):
+    first = pendulum(t, y)
+    residual = lambda z: z - y - h*((1 - weight)*first + weight*pendulum(t + h, z))
+    solved = root(residual, y + h*first)
+    if not solved.success or np.linalg.norm(residual(solved.x), np.inf) &gt; 1e-8:
+        raise RuntimeError(solved.message)
+    return solved.x
+
+
+def rk4(t, y, h):
+    k1 = pendulum(t, y)
+    k2 = pendulum(t + h/2, y + h*k1/2)
+    k3 = pendulum(t + h/2, y + h*k2/2)
+    k4 = pendulum(t + h, y + h*k3)
+    return y + h*(k1 + 2*k2 + 2*k3 + k4)/6
+
+
+def fixed_path(step, intervals):
+    time = np.linspace(0, finish, intervals + 1)
+    states = np.empty((time.size, initial.size))
+    states[0] = initial
+    for i, t in enumerate(time[:-1]):
+        states[i + 1] = step(t, states[i], time[i + 1] - t)
+    return time, states
+
+
+reference = solve_ivp(pendulum, (0, finish), initial, method=&quot;DOP853&quot;,
+                      dense_output=True, rtol=1e-12, atol=1e-14)
+if not reference.success:
+    raise RuntimeError(reference.message)
+
+methods = {&quot;Euler&quot;: euler, &quot;Backward Euler&quot;: partial(implicit, weight=1.0),
+           &quot;Heun&quot;: heun, &quot;Trapezoidal&quot;: partial(implicit, weight=0.5), &quot;RK4&quot;: rk4}
+ratios = {}
+for name, step in methods.items():
+    errors = []
+    for intervals in (80, 160):
+        time, states = fixed_path(step, intervals)
+        errors.append(np.max(np.abs(states[:, 0] - reference.sol(time)[0])))
+    ratios[name] = errors[0] / errors[1]
+    print(f&quot;{name:14}  {errors[0]:.3e}  {errors[1]:.3e}  ratio {ratios[name]:.2f}&quot;)
+assert 1.7 &lt; ratios[&quot;Euler&quot;] &lt; 2.4
+assert 3.5 &lt; ratios[&quot;Heun&quot;] &lt; 4.5
+assert 14 &lt; ratios[&quot;RK4&quot;] &lt; 18</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Euler           2.992e-01  1.259e-01  ratio 2.38
+Backward Euler  1.666e-01  9.234e-02  ratio 1.80
+Heun            9.499e-03  2.389e-03  ratio 3.98
+Trapezoidal     5.113e-03  1.280e-03  ratio 4.00
+RK4             9.360e-06  5.857e-07  ratio 15.98</pre>
+</div>
+<h2 id="section-3">实验二 · 物理量也要核对</h2>
+<p>机械能为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>E</mi><mo>&#x0003D;</mo><msup><mi>v</mi><mn>2</mn></msup><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0002B;</mo><msup><mi>&#x003C9;</mi><mn>2</mn></msup><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mi>cos</mi><mi>&#x003B8;</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>，代回方程可得 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover><mi>E</mi><mo>&#x002D9;</mo></mover><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>c</mi><msup><mi>v</mi><mn>2</mn></msup></mrow></math></span>。角度误差和能量误差回答不同的问题。前者有助于比较轨迹，后者能发现违反物理衰减的步长。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>def energy(state):
+    angle, velocity = state
+    return velocity**2/2 + omega**2*(1 - np.cos(angle))
+
+
+time = np.linspace(0, finish, 251)
+energy_ref = energy(reference.sol(time))
+assert np.all(np.diff(energy_ref) &lt; 1e-10)
+fig, ax = plt.subplots(figsize=(7, 3.5))
+ax.plot(time, energy_ref, color=&quot;black&quot;, lw=2.5, label=&quot;Reference&quot;)
+for name in (&quot;Euler&quot;, &quot;Heun&quot;, &quot;RK4&quot;):
+    t, states = fixed_path(methods[name], 40)
+    ax.plot(t, energy(states.T), &quot;--&quot;, label=name)
+ax.set(xlabel=&quot;Time&quot;, ylabel=&quot;Mechanical energy&quot;)
+ax.legend()
+fig.tight_layout()
+plt.show()</code></pre>
+</div>
+<figure><img src="./example-4-1.png" width="690" height="340" alt="阻尼摆的参考能量持续下降，粗网格显式欧拉的能量明显偏高，Heun 与 RK4 较接近参考"></figure>
+<h2 id="section-4">实验三 · 耦合和刚性</h2>
+<p>在捕食者–猎物模型中，两个种群数量组成状态。每个分量的导数同时依赖两个种群。检查输出形状及数量是否保持正值。随时间变化的环境也可以直接写进 <code>F(t, y)</code>，例如把猎物增殖率改成周期函数，再与常系数解比较。</p>
+<p>接着看一个含快慢尺度的非自治方程 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>500</mn><mo stretchy="false">&#x00028;</mo><mi>y</mi><mo>&#x02212;</mo><mi>cos</mi><mi>t</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>sin</mi><mi>t</mi></mrow></math></span>。<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x02212;</mo><mi>cos</mi><mi>t</mi></mrow></math></span> 从 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.5</mn></mrow></math></span> 快速衰减，之后只剩缓慢变化的 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>cos</mi><mi>t</mi></mrow></math></span>。将显式 RK45 和隐式 Radau 与解析解比较。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>def populations(t, state):
+    prey, predator = state
+    birth = 0.9 + 0.15*np.cos(t)
+    return [birth*prey - 0.14*prey*predator,
+            0.07*prey*predator - 0.65*predator]
+
+
+coupled = solve_ivp(populations, (0, finish), [12, 5], rtol=1e-8, atol=1e-10)
+assert coupled.success and coupled.y.shape[0] == 2 and np.all(coupled.y &gt; 0)
+print(f&quot;Final prey and predator: {coupled.y[:, -1]}&quot;)
+
+grid = np.linspace(0, 4, 401)
+exact = np.cos(grid) + 0.5*np.exp(-500*grid)
+for method in (&quot;RK45&quot;, &quot;Radau&quot;):
+    sol = solve_ivp(lambda t, y: -500*(y - np.cos(t)) - np.sin(t),
+                    (0, 4), [1.5], t_eval=grid, method=method, rtol=2e-7, atol=1e-9)
+    if not sol.success:
+        raise RuntimeError(sol.message)
+    error = np.max(np.abs(sol.y[0] - exact))
+    print(f&quot;{method}: max error {error:.2e}; RHS calls {sol.nfev}&quot;)
+    assert error &lt; 1e-5</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Final prey and predator: [16.08493691  5.40976948]
+RK45: max error 1.16e-07; RHS calls 6776</pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Radau: max error 1.12e-06; RHS calls 589</pre>
+</div>
+<h2 id="section-5">改参数做自测</h2>
+<ol>
+<li>把第一组实验的网格改成 160 和 320 段。光滑解的误差比应接近 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mi>p</mi></msup></mrow></math></span>，其中显式与隐式欧拉 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math></span>，Heun 与梯形 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x0003D;</mo><mn>2</mn></mrow></math></span>，RK4 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x0003D;</mo><mn>4</mn></mrow></math></span>。由于已接近浮点误差或参考解误差，继续细分最终会使比值偏离。</li>
+<li>将阻尼改为零，重新运行参考解和绘图。解析能量应保持常数。观察各种算法的相位漂移，即使能量曲线相近也要核对角度。</li>
+<li>将刚性测试的 500 一起改成 5，包括解析解的指数。快慢尺度差距缩小时，显式法的稳定性负担通常随之降低。</li>
+</ol>
+<p><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html">SciPy solve_ivp 文档</a></p>
+
+      <footer class="source">
+        <p>课程导出对照文件 <code>tut-8.html</code></p>
+        <p><a href="../../lectures/chapter-22-ode-initial-value-problems/index.html">C22 · 常微分方程初值问题</a> · <a href="../../tutorials/tutorial-9-ode-boundary-value-problems/index.html">Tutorial 9 · 边值问题实验</a></p>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

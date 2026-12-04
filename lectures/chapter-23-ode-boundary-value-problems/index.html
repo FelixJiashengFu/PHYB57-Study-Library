@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用稳态热杆串起打靶、有限差分与配点，逐项核对端点、导数与网格误差。">
+  <title>PHYB57 C23 · 常微分方程边值问题</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="stylesheet" href="../../assets/study-notes.css">
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到讲解</a>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="breadcrumbs" aria-label="站点导航">
+        <a href="../../index.html#group-lectures">专题库 · 上课讲义</a>
+        <a href="../../course-info/fall-2026/index.html">F2026 课程导览</a>
+
+      </nav>
+      <p class="eyebrow">PHYB57 · C23</p>
+      <h1>常微分方程边值问题</h1>
+      <p class="lede">用稳态热杆串起打靶、有限差分与配点，逐项核对端点、导数与网格误差。</p>
+      <div class="actions"><a class="download" href="./PHYB57_C23.ipynb" download>下载 Jupyter Notebook</a></div>
+    </div>
+  </header>
+  <main class="wrap reading" id="reading">
+    <nav class="toc" aria-label="本页章节">
+      <p>本页章节</p>
+      <ol><li><a href="#section-1">边界条件放在不同位置</a></li>
+<li><a href="#section-2">打靶法把边界残差变成求根</a></li>
+<li><a href="#section-3">有限差分与虚拟点</a></li>
+<li><a href="#section-4">用配点法交叉验证</a></li>
+<li><a href="#section-5">稳定性和误差诊断</a></li></ol>
+    </nav>
+    <article aria-label="常微分方程边值问题">
+<h2 id="section-1">边界条件放在不同位置</h2>
+<p>边值问题（boundary value problem, BVP）把约束放在区间的不同点。用一根稳态散热杆作例子，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 表示无量纲温差，给定 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>1</mn></mrow></math></span>、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>，方程为</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mi>u</mi><mi>&#x02033;</mi></msup><mo>&#x02212;</mo><msup><mi>&#x003BB;</mi><mn>2</mn></msup><mi>u</mi><mo>&#x0003D;</mo><mn>0</mn><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>u</mi><mo>&#x0002A;</mo></msub><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mfrac><mrow><mi>sinh</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003BB;</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x00029;</mo></mrow><mrow><mi>sinh</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003BB;</mi><mo stretchy="false">&#x00029;</mo></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><mi>&#x003BB;</mi><mo>&#x0003D;</mo><mn>2</mn><mo>&#x0002E;</mo></mrow></math>
+</div>
+<p>这个例子有解析解，可以分别核对打靶法、有限差分与配点法。三个算法处理同一组边界条件，计算未知量的方式各异。</p>
+<h2 id="section-2">打靶法把边界残差变成求根</h2>
+<p>令 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi><mo>&#x0003D;</mo><msup><mi>u</mi><mi>&#x02032;</mi></msup></mrow></math></span>，把方程降为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msup><mi>u</mi><mi>&#x02032;</mi></msup><mo>&#x0002C;</mo><msup><mi>v</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>v</mi><mo>&#x0002C;</mo><msup><mi>&#x003BB;</mi><mn>2</mn></msup><mi>u</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。已知 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>u</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>1</mn></mrow></math></span>，先猜 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>v</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>s</mi></mrow></math></span>，沿区间积分成一个初值问题。对末端残差 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo stretchy="false">&#x00028;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>u</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mi>;</mi><mi>s</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mn>0</mn></mrow></math></span> 求零点。夹逼法需要两个有效试探斜率的残差异号。如果用 <code>fsolve</code> 从一个猜值起步，要读取收敛标志并代回检查残差。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>import numpy as np
+import matplotlib.pyplot as plt
+from scipy.integrate import solve_bvp, solve_ivp
+from scipy.optimize import root_scalar
+from scipy.sparse import diags
+from scipy.sparse.linalg import spsolve
+
+decay = 2.0
+
+
+def exact(x):
+    return np.sinh(decay*(1 - x)) / np.sinh(decay)
+
+
+def rhs(x, y):
+    return np.array([y[1], decay**2 * y[0]])
+
+
+def shoot(slope):
+    sol = solve_ivp(rhs, (0, 1), [1, slope], dense_output=True,
+                    rtol=1e-10, atol=1e-12)
+    if not sol.success:
+        raise RuntimeError(sol.message)
+    return sol
+
+
+def end_residual(slope):
+    return shoot(slope).y[0, -1]
+
+
+root = root_scalar(end_residual, bracket=(-5, 0), method=&quot;brentq&quot;, xtol=1e-11)
+assert root.converged and abs(end_residual(root.root)) &lt; 1e-9
+print(f&quot;Left slope: {root.root:.6f}; right residual: {end_residual(root.root):.2e}&quot;)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Left slope: -2.074629; right residual: -3.63e-16</pre>
+</div>
+<h2 id="section-3">有限差分与虚拟点</h2>
+<p>在等距网格 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>&#x0003D;</mo><mi>i</mi><mi>h</mi></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>1</mn><mo>&#x0002F;</mo><mi>N</mi></mrow></math></span> 上，中心二阶差分乘以 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></math></span> 得到内部方程</p>
+<div class="math block">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>u</mi><mrow><mi>i</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x0002B;</mo><msup><mi>&#x003BB;</mi><mn>2</mn></msup><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo><msub><mi>u</mi><mi>i</mi></msub><mo>&#x0002B;</mo><msub><mi>u</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mn>0</mn><mo>&#x0002C;</mo><mspace width="2em" /><mn>1</mn><mo>&#x02264;</mo><mi>i</mi><mo>&#x0003C;</mo><mi>N</mi><mo>&#x0002E;</mo></mrow></math>
+</div>
+<p>只求 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>&#x02212;</mo><mn>1</mn></mrow></math></span> 个内部值，把已知端点项移到右边。若还要求左端导数，可在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>h</mi></mrow></math></span> 加虚拟点。用 ODE 在边界构造 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>u</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x0002B;</mo><msup><mi>&#x003BB;</mi><mn>2</mn></msup><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo><msub><mi>u</mi><mn>0</mn></msub><mo>&#x02212;</mo><msub><mi>u</mi><mn>1</mn></msub></mrow></math></span>，再用 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msub><mi>u</mi><mn>1</mn></msub><mo>&#x02212;</mo><msub><mi>u</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。这个构造依赖方程在边界处成立。若左端给定的是导数，可以用虚拟点消去该导数条件，从而保留左端温度为未知量。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>def finite_difference(intervals):
+    x = np.linspace(0, 1, intervals + 1)
+    h = 1 / intervals
+    main = np.full(intervals - 1, -2 - (decay*h)**2)
+    side = np.ones(intervals - 2)
+    matrix = diags([side, main, side], [-1, 0, 1], format=&quot;csc&quot;)
+    target = np.zeros(intervals - 1)
+    target[0] -= 1.0  # u(0)
+    target[-1] -= 0.0  # u(1)
+    return x, np.r_[1, spsolve(matrix, target), 0]
+
+
+errors = []
+for intervals in (10, 20, 40):
+    x, u = finite_difference(intervals)
+    h = 1 / intervals
+    ghost = (2 + (decay*h)**2)*u[0] - u[1]
+    slope = (u[1] - ghost)/(2*h)
+    error = np.max(np.abs(u - exact(x)))
+    errors.append(error)
+    print(f&quot;N={intervals:2d}  max error={error:.2e}  slope={slope:.6f}&quot;)
+assert 3.8 &lt; errors[-2]/errors[-1] &lt; 4.2</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">N=10  max error=4.39e-04  slope=-2.085486
+N=20  max error=1.10e-04  slope=-2.077348
+N=40  max error=2.76e-05  slope=-2.075309</pre>
+</div>
+<h2 id="section-4">用配点法交叉验证</h2>
+<p><code>solve_bvp</code> 需要整个初始网格上的状态猜测。<code>bc(ya, yb)</code> 返回边界残差向量，两个一阶状态配两个残差。<code>sol.sol(x)</code> 给出解在指定网格上的插值，可以和差分点或解析解对齐。确认 <code>success</code>、边界残差和网格变化后再信任结果。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>def bc(ya, yb):
+    return np.array([ya[0] - 1, yb[0]])
+
+
+mesh = np.linspace(0, 1, 9)
+guess = np.vstack((1 - mesh, -np.ones_like(mesh)))
+bvp = solve_bvp(rhs, bc, mesh, guess, tol=1e-8)
+if not bvp.success:
+    raise RuntimeError(bvp.message)
+grid = np.linspace(0, 1, 151)
+solution = bvp.sol(grid)
+np.testing.assert_allclose(bc(solution[:, 0], solution[:, -1]), 0, atol=1e-10)
+np.testing.assert_allclose(solution[0], exact(grid), atol=2e-9, rtol=0)
+
+x, u = finite_difference(10)
+fig, ax = plt.subplots(figsize=(7, 3.5))
+ax.plot(grid, exact(grid), lw=3, label=&quot;Exact&quot;)
+ax.plot(grid, shoot(root.root).sol(grid)[0], &quot;--&quot;, label=&quot;Shooting&quot;)
+ax.plot(grid, solution[0], &quot;:&quot;, label=&quot;Collocation&quot;)
+ax.plot(x, u, &quot;o&quot;, ms=4, label=&quot;Finite differences&quot;)
+ax.set(xlabel=&quot;Position&quot;, ylabel=&quot;Temperature excess&quot;)
+ax.legend()
+fig.tight_layout()
+plt.show()</code></pre>
+</div>
+<figure><img src="./example-6-1.png" width="690" height="340" alt="稳态杆的温差曲线。解析解、打靶和配点几乎重合，有限差分节点按同一曲线分布"></figure>
+<h2 id="section-5">稳定性和误差诊断</h2>
+<p>对这根杆，初始斜率改变 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B4;</mi><mi>s</mi></mrow></math></span> 时，右端改变 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B4;</mi><mi>s</mi><mspace width="0.167em" /><mi>sinh</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003BB;</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mi>&#x003BB;</mi></mrow></math></span>。<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003BB;</mi></mrow></math></span> 很大时，单次前向打靶容易放大误差。把 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003BB;</mi></mrow></math></span> 从 2 改为 12，先估算放大倍数，再用能解析求值的残差验证。另试比较边界端点完全吻合时的内部误差，观察差分网格加密后的变化。</p>
+<p>选择算法时分开检查三件事。打靶看末端残差对初始猜值是否敏感。差分看网格分辨率和线性系统的条件数。配点看求解状态、边界残差和解的网格收敛。IVP 的刚性主要反映快慢时间尺度对积分步长的约束，BVP 中的边界层则需要在局部用更细的网格解析。</p>
+<p><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_bvp.html">SciPy solve_bvp 文档</a></p>
+
+      <footer class="source">
+        <p>课程导出对照文件 <code>PHYB57_C23.pdf</code></p>
+        <p><a href="../../tutorials/tutorial-9-ode-boundary-value-problems/index.html">Tutorial 9 · 边值问题实验</a> · <a href="../../lectures/chapter-22-ode-initial-value-problems/index.html">C22 · 常微分方程初值问题</a></p>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>
