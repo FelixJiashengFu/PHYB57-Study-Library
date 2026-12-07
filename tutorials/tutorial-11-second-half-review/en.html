@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="One thread through the seven numerical topics of C16–C23: least squares, interpolation, root finding, numerical differentiation, numerical integration, initial value problems and boundary value problems. Every cell of the original notebook is explained, and every printed number is checked by hand or against an error formula.">
+  <title>PHYB57 Tutorial 11 · Second-Half Review</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
+  <link rel="alternate" hreflang="zh-CN" href="./index.html">
+  <style>
+    details { margin: .4rem 0 .9rem; padding: .55rem .8rem; border: 1px solid var(--line); border-radius: .6rem; }
+    details summary { cursor: pointer; font-weight: 600; }
+    .actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#reading">Skip to the walkthrough</a>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="breadcrumbs" aria-label="Site navigation">
+        <a href="../../index.html#group-tutorials">Library · Tutorials</a>
+        <a href="../../course-info/fall-2026/index.html">F2026 course guide</a>
+        <a href="./index.html" hreflang="zh-CN">中文版</a>
+      </nav>
+      <p class="eyebrow">PHYB57 · Tutorial 11 · Final tutorial</p>
+      <h1>Second-half review: from curve fitting to boundary value problems</h1>
+      <p class="lede">One thread through the seven numerical topics of C16–C23: least squares, interpolation, root finding, numerical differentiation, numerical integration, initial value problems and boundary value problems. Every cell of the original notebook is explained, and every printed number is checked by hand or against an error formula.</p>
+      <div class="actions"><a class="download" href="./tut-11.ipynb" download>Download Jupyter Notebook</a><a class="download" href="./tut-11.html">Original Tutorial 11 (HTML)</a></div>
+    </div>
+  </header>
+  <main class="wrap reading" id="reading">
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ol><li><a href="#overview">Where this fits: the second half on one map</a></li><li><a href="#least-squares">1 · Least squares regression</a></li><li><a href="#interpolation">2 · Interpolation</a></li><li><a href="#root-finding">3 · Root finding</a></li><li><a href="#differentiation">4 · Numerical differentiation</a></li><li><a href="#integration">5 · Numerical integration</a></li><li><a href="#ivp">6 · ODE initial value problems</a></li><li><a href="#bvp">7 · ODE boundary value problems</a></li><li><a href="#self-test">Exam cheat sheet and self-test</a></li><li><a href="#deep-dive">Deep dive and study guide</a></li></ol>
+    </nav>
+    <article aria-label="Second-half review: from curve fitting to boundary value problems">
+<h2 id="overview">Where this fits: the second half on one map</h2>
+
+<p>Tutorial 11 is the last PHYB57 tutorial. It introduces no new method; it replays the second half of the course in the order data → equations → calculus → differential equations. First extract a model from noisy data (fitting, interpolation), then solve algebraic equations (root finding), then differentiate and integrate discrete data, and finally combine all of these to solve ODE initial and boundary value problems. Later methods keep calling earlier ones: shooting is “IVP solver + root finder”, and the finite difference method is “numerical differentiation + a linear system”.</p>
+<div class="table-scroll"><table>
+<thead><tr><th>Topic</th><th>Lecture</th><th>Earlier practice</th><th>Key API</th><th>Accuracy / convergence</th></tr></thead>
+<tbody>
+<tr><td>Least squares</td><td><a href="../../lectures/chapter-16-least-squares-regression/practice.html">C16</a></td><td>Tutorial 6 · PS2</td><td><code>np.linalg.lstsq</code>, <code>curve_fit</code></td><td>—</td></tr>
+<tr><td>Interpolation</td><td><a href="../../lectures/chapter-17-interpolation/practice.html">C17</a></td><td>Tutorial 7 · PS3</td><td><code>interp1d</code>, <code>CubicSpline</code></td><td>linear <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>, cubic spline <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td></tr>
+<tr><td>Root finding</td><td><a href="../../lectures/chapter-19-root-finding/practice.html">C19</a></td><td>Tutorial 7 · PS3</td><td><code>fsolve</code></td><td>bisection linear, Newton quadratic</td></tr>
+<tr><td>Differentiation</td><td><a href="../../lectures/chapter-20-numerical-differentiation/practice.html">C20</a></td><td>Tutorial 7 · PS3</td><td><code>np.diff</code>, slicing</td><td>forward/backward <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>, central <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td></tr>
+<tr><td>Integration</td><td><a href="../../lectures/chapter-21-numerical-integration/practice.html">C21</a></td><td>Tutorial 7 · PS4</td><td><code>trapezoid</code>, <code>quad</code></td><td>trapezoid <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>, Simpson <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td></tr>
+<tr><td>IVPs</td><td><a href="../../lectures/chapter-22-ode-initial-value-problems/index.html">C22</a></td><td>Tutorial 8 · PS4</td><td><code>solve_ivp</code></td><td>Euler <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>, RK4 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td></tr>
+<tr><td>BVPs</td><td><a href="../../lectures/chapter-23-ode-boundary-value-problems/index.html">C23</a></td><td>Tutorial 9</td><td><code>solve_bvp</code>, <code>np.linalg.solve</code></td><td>central differences <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td></tr>
+</tbody></table></div>
+<p>The first code cell only imports. Note that six functions come from <code>scipy.integrate</code>: <code>trapezoid</code>, <code>cumulative_trapezoid</code>, <code>quad</code> (integration) and <code>solve_ivp</code>, <code>solve_bvp</code> (ODEs). A memory aid for the exam: integrals and ODEs live in <code>scipy.integrate</code>, fitting and root finding in <code>scipy.optimize</code>, interpolation in <code>scipy.interpolate</code>.</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code>import numpy as np
+import matplotlib.pyplot as plt
+from scipy import optimize
+from scipy.interpolate import interp1d, CubicSpline
+from scipy.optimize import fsolve
+from scipy.integrate import trapezoid, cumulative_trapezoid, quad, solve_ivp, solve_bvp</code></pre></div>
+
+<h2 id="least-squares">1 · Least squares regression</h2>
+
+<h3>Idea: minimise the sum of squared residuals</h3>
+<p>Given <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi></mrow></math></span> noisy measurements <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&#x0002C;</mo><msub><mi>y</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> and a model prediction <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>y</mi><mo>&#x0005E;</mo></mover><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>, the residual of point <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>i</mi></mrow></math></span> and the total error are</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>e</mi><mi>i</mi></msub><mo>&#x0003D;</mo><msub><mi>y</mi><mi>i</mi></msub><mo>&#x02212;</mo><mover accent="true"><mrow><mi>y</mi></mrow><mo>&#x0005E;</mo></mover><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="2em" /><mi>E</mi><mo>&#x0003D;</mo><munderover><mo>&#x02211;</mo><mrow><mi>i</mi><mo>&#x0003D;</mo><mn>1</mn></mrow><mrow><mi>m</mi></mrow></munderover><msubsup><mi>e</mi><mi>i</mi><mn>2</mn></msubsup><mo>&#x0003D;</mo><mo fence="false" stretchy="false">&#x02016;</mo><mi>Y</mi><mo>&#x02212;</mo><mi>A</mi><mi>&#x003B2;</mi><msubsup><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn><mn>2</mn></msubsup><mo>&#x0002E;</mo></mrow></math></div>
+<p>The model is a linear combination of basis functions, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>y</mi><mo>&#x0005E;</mo></mover><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mo>&#x02211;</mo><mi>j</mi></msub><msub><mi>&#x003B1;</mi><mi>j</mi></msub><msub><mi>f</mi><mi>j</mi></msub><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>. “Linear” means <strong>linear in the unknown parameters <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B1;</mi><mi>j</mi></msub></mrow></math></span></strong>: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>y</mi><mo>&#x0005E;</mo></mover><mo>&#x0003D;</mo><msub><mi>&#x003B1;</mi><mn>1</mn></msub><msup><mi>x</mi><mn>2</mn></msup><mo>&#x0002B;</mo><msub><mi>&#x003B1;</mi><mn>2</mn></msub><mi>sin</mi><mi>x</mi></mrow></math></span> is a linear model, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>y</mi><mo>&#x0005E;</mo></mover><mo>&#x0003D;</mo><mi>&#x003B1;</mi><msup><mi>e</mi><mrow><mi>&#x003B2;</mi><mi>x</mi></mrow></msup></mrow></math></span> is not. Each column of the design matrix <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>&#x0003D;</mo><msub><mi>f</mi><mi>j</mi></msub><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> is one basis function evaluated at every data point.</p>
+<p><strong>Deriving the normal equations.</strong> Expand <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>E</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003B2;</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>Y</mi><mi>T</mi></msup><mi>Y</mi><mo>&#x02212;</mo><mn>2</mn><msup><mi>&#x003B2;</mi><mi>T</mi></msup><msup><mi>A</mi><mi>T</mi></msup><mi>Y</mi><mo>&#x0002B;</mo><msup><mi>&#x003B2;</mi><mi>T</mi></msup><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><mi>&#x003B2;</mi></mrow></math></span>, take the gradient with respect to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi></mrow></math></span> and set it to zero:</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mo>&#x02207;</mo><mi>&#x003B2;</mi></msub><mi>E</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2</mn><msup><mi>A</mi><mi>T</mi></msup><mi>Y</mi><mo>&#x0002B;</mo><mn>2</mn><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><mi>&#x003B2;</mi><mo>&#x0003D;</mo><mn>0</mn><mspace width="1em" /><mi>&#x027F9;</mi><mspace width="1em" /><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><mi>&#x003B2;</mi><mo>&#x0003D;</mo><msup><mi>A</mi><mi>T</mi></msup><mi>Y</mi><mo>&#x0002E;</mo></mrow></math></div>
+<p>Geometrically, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi><mi>&#x003B2;</mi></mrow></math></span> can only lie in the column space of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi></mrow></math></span>; the best <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi><mover accent="true"><mi>&#x003B2;</mi><mo>&#x0005E;</mo></mover></mrow></math></span> is the orthogonal projection of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>Y</mi></mrow></math></span> onto that subspace, so the residual is perpendicular to every column: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>A</mi><mi>T</mi></msup><mo stretchy="false">&#x00028;</mo><mi>Y</mi><mo>&#x02212;</mo><mi>A</mi><mover accent="true"><mi>&#x003B2;</mi><mo>&#x0005E;</mo></mover><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>. For a straight line <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mi>m</mi><mi>x</mi><mo>&#x0002B;</mo><mi>b</mi></mrow></math></span> with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>n</mi><mrow><mtext>pts</mtext></mrow></msub></mrow></math></span> points this gives the familiar formulas</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>m</mi><mo>&#x0003D;</mo><mfrac><mrow><msub><mi>n</mi><mrow><mtext>pts</mtext></mrow></msub><mo>&#x02211;</mo><msub><mi>x</mi><mi>i</mi></msub><msub><mi>y</mi><mi>i</mi></msub><mo>&#x02212;</mo><mo>&#x02211;</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&#x02211;</mo><msub><mi>y</mi><mi>i</mi></msub></mrow><mrow><msub><mi>n</mi><mrow><mtext>pts</mtext></mrow></msub><mo>&#x02211;</mo><msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup><mo>&#x02212;</mo><msup><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mo>&#x02211;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mn>2</mn></msup></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><mi>b</mi><mo>&#x0003D;</mo><mover><mi>y</mi><mo stretchy="true">&#x000AF;</mo></mover><mo>&#x02212;</mo><mi>m</mi><mover><mi>x</mi><mo stretchy="true">&#x000AF;</mo></mover><mo>&#x0002E;</mo></mrow></math></div>
+<p><strong>A numerical warning.</strong> <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><msup><mo stretchy="false">&#x00029;</mo><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msup></mrow></math></span> looks clean on paper, but <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003BA;</mi><mo stretchy="false">&#x00028;</mo><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>&#x003BA;</mi><mo stretchy="false">&#x00028;</mo><mi>A</mi><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></math></span>: if <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi></mrow></math></span> is even mildly ill-conditioned, an explicit inverse throws away half of your significant digits. <code>np.linalg.lstsq</code> solves the problem through the SVD without forming <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi></mrow></math></span>, so it is the default choice in practice.</p>
+<h3>Code A: Hooke’s law, three ways</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code># linear least squares (Hooke&#x27;s Law: F = k * x + noise)
+np.random.seed(42)
+x_disp = np.linspace(0.1, 3.0, 30)                  # displacement from rest in cm
+k_true = 100.0                                      # true stiffness = 100 N/cm
+F_meas = k_true * x_disp + np.random.normal(0, 15.0, len(x_disp))
+
+# assemble design matrix A (m x 2) and column vector Y (m x 1)
+A = np.vstack([x_disp, np.ones(len(x_disp))]).T
+Y = F_meas[:, np.newaxis]
+
+# method 1: direct normal equations beta = (A^T A)^(-1) A^T Y
+beta_direct = np.dot(np.linalg.inv(np.dot(A.T, A)), np.dot(A.T, Y))
+
+# method 2: numpy.linalg.lstsq
+beta_lstsq = np.linalg.lstsq(A, Y, rcond=None)[0]
+
+# method 3: scipy.optimize.curve_fit
+def linear_func(x, a, b):
+    return a * x + b
+
+beta_scipy = optimize.curve_fit(linear_func, xdata=x_disp, ydata=F_meas)[0]
+
+print(f&quot;Direct Normal Equations: slope = {beta_direct[0, 0]:.4f} N/cm, intercept = {beta_direct[1, 0]:.4f} N&quot;)
+print(f&quot;np.linalg.lstsq:         slope = {beta_lstsq[0, 0]:.4f} N/cm, intercept = {beta_lstsq[1, 0]:.4f} N&quot;)
+print(f&quot;scipy.optimize.curve_fit:slope = {beta_scipy[0]:.4f} N/cm, intercept = {beta_scipy[1]:.4f} N&quot;)
+
+plt.figure(figsize=(8, 4.8))
+plt.scatter(x_disp, F_meas, label=&#x27;Measured Data&#x27;)
+plt.plot(x_disp, beta_direct[0, 0] * x_disp + beta_direct[1, 0], &#x27;r-&#x27;, linewidth=2,
+         label=f&#x27;Best Fit Line&#x27;)
+plt.title(&quot;Linear Least Squares Fit (Hooke&#x27;s Law)&quot;, fontsize=12)
+plt.xlabel(&#x27;Displacement $x$ [cm]&#x27;)
+plt.ylabel(&#x27;Force $F$ [N]&#x27;)
+plt.legend(loc=&#x27;upper left&#x27;)
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="Output">Direct Normal Equations: slope = 94.7290 N/cm, intercept = 5.3478 N
+np.linalg.lstsq:         slope = 94.7290 N/cm, intercept = 5.3478 N
+scipy.optimize.curve_fit:slope = 94.7290 N/cm, intercept = 5.3478 N</pre></div>
+
+<figure><img src="./fig-1.png" width="697" height="459" alt="Thirty noisy force–displacement points and the best-fit line" loading="lazy"></figure>
+
+<h3>Line by line</h3>
+<ol>
+<li><code>np.random.seed(42)</code> fixes the random seed, so every run draws the same noise and the result is reproducible.</li>
+<li><code>F_meas = k_true * x_disp + np.random.normal(0, 15.0, ...)</code>: the true line (slope 100 N/cm, intercept 0) plus Gaussian noise with standard deviation 15 N.</li>
+<li><code>A = np.vstack([x_disp, np.ones(...)]).T</code>: stack two rows (2×30), then transpose to 30×2. <strong>Column order fixes parameter order</strong>: column 0 is <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span>, so <code>beta[0]</code> is the slope; column 1 is all ones, so <code>beta[1]</code> is the intercept.</li>
+<li><code>Y = F_meas[:, np.newaxis]</code> turns the length-30 array into a 30×1 column vector. That is why <code>beta_direct</code> and <code>beta_lstsq</code> are 2×1 and need <code>[0, 0]</code>, while <code>curve_fit</code> returns a 1-D array indexed with <code>[0]</code>.</li>
+<li>Method 1 evaluates <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><msup><mo stretchy="false">&#x00029;</mo><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msup><msup><mi>A</mi><mi>T</mi></msup><mi>Y</mi></mrow></math></span> literally; method 2, <code>lstsq</code>, returns a 4-tuple (solution, residual sum of squares, rank, singular values) and <code>[0]</code> picks the solution; method 3, <code>curve_fit</code>, is the general nonlinear least-squares interface, works for linear models too, and returns <code>(popt, pcov)</code>.</li>
+</ol>
+<h3>Reading the output</h3>
+<p>All three agree to four decimals: they solve the same convex problem, which has a unique minimum. A slope of 94.73 N/cm instead of 100 is not a bug; 30 points with 15 N noise carry sampling error. Extra calculation for this page: estimate the noise variance as <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mover accent="true"><mi>&#x003C3;</mi><mo>&#x0005E;</mo></mover><mn>2</mn></msup><mo>&#x0003D;</mo><mtext>SSR</mtext><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mi>m</mi><mo>&#x02212;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> and the covariance as <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mover accent="true"><mi>&#x003C3;</mi><mo>&#x0005E;</mo></mover><mn>2</mn></msup><mo stretchy="false">&#x00028;</mo><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><msup><mo stretchy="false">&#x00029;</mo><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msup></mrow></math></span>. The slope’s standard error is 2.72 N/cm, the intercept’s is 4.83 N, and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>R</mi><mn>2</mn></msup><mo>&#x0003D;</mo><mn>0.977</mn></mrow></math></span>. The true slope 100 sits about 1.9 standard errors away; the intercept 5.35 is consistent with 0 (about 1.1 standard errors). <strong>Only with an uncertainty attached can you tell whether a 5% miss is worrying.</strong></p>
+<h3>Code B: exponential model, log transform or direct fit</h3>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mi>&#x003B1;</mi><msup><mi>e</mi><mrow><mi>&#x003B2;</mi><mi>x</mi></mrow></msup></mrow></math></span> is not linear in <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi></mrow></math></span>. Taking logs gives <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ln</mi><mi>y</mi><mo>&#x0003D;</mo><mi>ln</mi><mi>&#x003B1;</mi><mo>&#x0002B;</mo><mi>&#x003B2;</mi><mi>x</mi></mrow></math></span>, which is linear in <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>ln</mi><mi>&#x003B1;</mi><mo>&#x0002C;</mo><mi>&#x003B2;</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>, so linear least squares applies; recover <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><msup><mi>e</mi><mrow><mi>c</mi></mrow></msup></mrow></math></span> afterwards. A power law <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mi>b</mi><msup><mi>x</mi><mi>m</mi></msup></mrow></math></span> works the same way on log–log axes: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ln</mi><mi>y</mi><mo>&#x0003D;</mo><mi>m</mi><mi>ln</mi><mi>x</mi><mo>&#x0002B;</mo><mi>ln</mi><mi>b</mi></mrow></math></span>. The alternative is <code>curve_fit</code>, a nonlinear least-squares fit in the original variables.</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code># exponential model via log transformation vs. direct curve_fit
+x_exp = np.linspace(0.1, 10, 50)
+np.random.seed(42)
+alpha_true, beta_true = 0.124, 0.28
+y_exp = alpha_true * np.exp(beta_true * x_exp) + np.random.normal(0, 0.05, len(x_exp))
+
+# method 1: logarithmic transformation ln(y) = ln(alpha) + beta * x
+y_tilde = np.log(y_exp)
+A_exp = np.vstack([x_exp, np.ones(len(x_exp))]).T
+slope_log, intercept_log = np.linalg.lstsq(A_exp, y_tilde, rcond=None)[0]
+alpha_log = np.exp(intercept_log)
+beta_log = slope_log
+
+# method 2: direct nonlinear fitting with curve_fit
+def exp_func(x, a, b):
+    return a * np.exp(b * x)
+
+popt, pcov = optimize.curve_fit(exp_func, xdata=x_exp, ydata=y_exp, p0=[0.1, 0.2])
+alpha_fit, beta_fit = popt[0], popt[1]
+alpha_err, beta_err = np.sqrt(pcov[0, 0]), np.sqrt(pcov[1, 1])
+
+print(f&quot;Log-Transform Fit: alpha = {alpha_log:.6f}, beta = {beta_log:.6f}&quot;)
+print(f&quot;Direct curve_fit:  alpha = {alpha_fit:.6f} +/- {alpha_err:.6f}&quot;)
+print(f&quot;                   beta  = {beta_fit:.6f} +/- {beta_err:.6f}&quot;)
+
+plt.figure(figsize=(8.5, 4.8))
+plt.scatter(x_exp, y_exp, label=&#x27;Measured Data&#x27;)
+plt.plot(x_exp, exp_func(x_exp, alpha_log, beta_log), &#x27;g--&#x27;, linewidth=2,
+         label=f&#x27;Log-Transform Fit&#x27;)
+plt.plot(x_exp, exp_func(x_exp, alpha_fit, beta_fit), &#x27;r-&#x27;, linewidth=2,
+         label=f&#x27;Direct curve_fit&#x27;)
+plt.xlabel(&#x27;x&#x27;)
+plt.ylabel(&#x27;y&#x27;)
+plt.title(&#x27;Nonlinear Exponential Fitting: Log Transformation vs. curve_fit&#x27;)
+plt.legend(loc=&#x27;upper left&#x27;)
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="Output">Log-Transform Fit: alpha = 0.125589, beta = 0.274092
+Direct curve_fit:  alpha = 0.119231 +/- 0.004634
+                   beta  = 0.282969 +/- 0.004556</pre></div>
+
+<figure><img src="./fig-2.png" width="738" height="455" alt="Log-transform fit (green dashed) and direct curve_fit (red) on exponential data" loading="lazy"></figure>
+
+<h3>Why do the two methods disagree?</h3>
+<p>They minimise <strong>different objective functions</strong>. The log fit minimises <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02211;</mo><mo stretchy="false">&#x00028;</mo><mi>ln</mi><msub><mi>y</mi><mi>i</mi></msub><mo>&#x02212;</mo><mi>ln</mi><msub><mover accent="true"><mi>y</mi><mo>&#x0005E;</mo></mover><mi>i</mi></msub><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></math></span>; since <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo stretchy="false">&#x00028;</mo><mi>ln</mi><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>d</mi><mi>y</mi><mo>&#x0002F;</mo><mi>y</mi></mrow></math></span>, this measures <em>relative</em> error and weights small-<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math></span> points by roughly <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002F;</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></math></span>. Here, however, the noise is added to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math></span> with a constant <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003C3;</mi><mo>&#x0003D;</mo><mn>0.05</mn></mrow></math></span>. At the left end <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x02248;</mo><mn>0.13</mn></mrow></math></span>, so the noise in log space is about <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.05</mn><mo>&#x0002F;</mo><mn>0.13</mn><mo>&#x02248;</mo><mn>0.39</mn></mrow></math></span>; at the right end <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x02248;</mo><mn>2</mn></mrow></math></span> and it is only about 0.025. The log fit is therefore pulled around by the noisiest left-hand points and underestimates <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi></mrow></math></span> (0.2741 against a true 0.28). <code>curve_fit</code> minimises in the original space, which matches the noise model: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi><mo>&#x0003D;</mo><mn>0.2830</mn><mi>&#x000B1;</mi><mn>0.0046</mn></mrow></math></span>, within 0.7 standard errors of the truth, and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>0.1192</mn><mi>&#x000B1;</mi><mn>0.0046</mn></mrow></math></span>, within 1.0.</p>
+<ul>
+<li><strong>Multiplicative errors</strong> (fixed relative precision) → the log transform is actually the right weighting.</li>
+<li><strong>Additive errors</strong> (fixed instrument noise) → the direct nonlinear fit is more trustworthy.</li>
+<li>The log transform needs every <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>&#x0003E;</mo><mn>0</mn></mrow></math></span>. The smallest value here is 0.128, so nothing broke; with a little more noise <code>np.log</code> returns <code>nan</code> and the whole fit fails.</li>
+<li><code>p0=[0.1, 0.2]</code> is the initial guess. Nonlinear fitting is iterative; a guess far away may fail to converge or land in a local minimum. A good habit: <strong>feed the log-fit result to <code>curve_fit</code> as <code>p0</code></strong>.</li>
+<li><code>np.sqrt(pcov[j, j])</code> is the standard error of parameter <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>j</mi></mrow></math></span>; off-diagonal entries describe how parameters are correlated.</li>
+</ul>
+
+<h2 id="interpolation">2 · Interpolation</h2>
+
+<h3>Interpolation versus regression</h3>
+<p>Regression accepts that data are noisy, so the curve need not pass through any point. Interpolation demands <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>f</mi><mo>&#x0005E;</mo></mover><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>y</mi><mi>i</mi></msub></mrow></math></span> at every point, which suits reliable, low-noise data (tables, simulation output). Interpolating noisy data draws the noise straight into the curve.</p>
+<p><strong>Linear interpolation</strong> joins neighbours with straight lines:</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mover accent="true"><mi>f</mi><mo>&#x0005E;</mo></mover><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>y</mi><mi>i</mi></msub><mo>&#x0002B;</mo><mfrac><mrow><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><msub><mi>y</mi><mi>i</mi></msub></mrow><mrow><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><msub><mi>x</mi><mi>i</mi></msub></mrow></mfrac><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>x</mi><mi>i</mi></msub><mo>&#x02264;</mo><mi>x</mi><mo>&#x02264;</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0002E;</mo></mrow></math></div>
+<p>It is only <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>C</mi><mn>0</mn></msup></mrow></math></span>: there are corners at the data points where the first derivative jumps.</p>
+<p><strong>A cubic spline</strong> puts one cubic on each interval. Count the conditions: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> points give <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></math></span> intervals and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4</mn><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> coefficients. Passing through both ends of every piece gives <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> equations; continuity of the first and second derivatives at the <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x02212;</mo><mn>2</mn></mrow></math></span> interior points gives <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> more. That is <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4</mn><mi>n</mi><mo>&#x02212;</mo><mn>6</mn></mrow></math></span>, two short, and those two are the <strong>boundary conditions</strong>. The natural spline sets <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>S</mi><mi>&#x02033;</mi></msup><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> at both ends.</p>
+<p class="dd-box dd-interp"><strong>Pitfall: SciPy’s default is not the natural spline.</strong> <code>CubicSpline(x, y)</code> defaults to <code>bc_type='not-a-knot'</code> (the first two pieces share one cubic, and so do the last two). For a natural spline you must write <code>bc_type='natural'</code>, as this tutorial does. For these three points not-a-knot collapses to the parabola through all three, which gives 2.875 at <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>1.5</mn></mrow></math></span>, not the natural spline’s 2.78125.</p>
+<h3>Code C: linear interpolation versus a natural cubic spline</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code># linear interpolation vs. natural cubic spline
+x_data = np.array([0, 1, 2])
+y_data = np.array([1, 3, 2])
+x_target = 1.5
+
+f_linear = interp1d(x_data, y_data, kind=&#x27;linear&#x27;)
+f_spline = CubicSpline(x_data, y_data, bc_type=&#x27;natural&#x27;)
+
+y_lin_target = float(f_linear(x_target))
+y_spl_target = float(f_spline(x_target))
+
+print(f&quot;Linear Interpolation at x = {x_target}: y_hat = {y_lin_target:.5f}&quot;)
+print(f&quot;Natural Cubic Spline at x = {x_target}: y_hat = {y_spl_target:.5f}&quot;)
+
+x_dense = np.linspace(0, 2, 100)
+plt.figure(figsize=(7.5, 4.2))
+plt.plot(x_dense, f_linear(x_dense), &#x27;b--&#x27;, label=&#x27;Linear Interpolation&#x27;, linewidth=1.8)
+plt.plot(x_dense, f_spline(x_dense), &#x27;g-&#x27;, label=&#x27;Natural Cubic Spline&#x27;, linewidth=2)
+plt.scatter(x_data, y_data, color=&#x27;r&#x27;, label=&#x27;Data Points&#x27;)
+plt.scatter(x_target, y_lin_target, color=&#x27;b&#x27;)
+plt.scatter(x_target, y_spl_target, color=&#x27;g&#x27;)
+plt.title(&#x27;Linear Interpolation vs. Natural Cubic Spline&#x27;, fontsize=12)
+plt.xlabel(&#x27;x&#x27;)
+plt.ylabel(&#x27;y&#x27;)
+plt.legend()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="Output">Linear Interpolation at x = 1.5: y_hat = 2.50000
+Natural Cubic Spline at x = 1.5: y_hat = 2.78125</pre></div>
+
+<figure><img src="./fig-3.png" width="661" height="409" alt="Piecewise-linear interpolant and natural cubic spline through three points" loading="lazy"></figure>
+
+<h3>Checking 2.5 and 2.78125 by hand</h3>
+<p><strong>Linear:</strong> <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>1.5</mn></mrow></math></span> lies in <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>1</mn><mo>&#x0002C;</mo><mn>2</mn><mo stretchy="false">]</mo></mrow></math></span>, so <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>f</mi><mo>&#x0005E;</mo></mover><mo>&#x0003D;</mo><mn>3</mn><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x02212;</mo><mn>3</mn><mo stretchy="false">&#x00029;</mo><mo>&#x000B7;</mo><mn>0.5</mn><mo>&#x0003D;</mo><mn>2.5</mn></mrow></math></span>.</p>
+<p><strong>Natural spline (moment method):</strong> let <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>M</mi><mi>i</mi></msub><mo>&#x0003D;</mo><msup><mi>S</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span>. With uniform spacing <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span>, each interior point satisfies</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>M</mi><mrow><mi>i</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x0002B;</mo><mn>4</mn><msub><mi>M</mi><mi>i</mi></msub><mo>&#x0002B;</mo><msub><mi>M</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mfrac><mrow><mn>6</mn></mrow><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><mn>2</mn><msub><mi>y</mi><mi>i</mi></msub><mo>&#x0002B;</mo><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002E;</mo></mrow></math></div>
+<p>Natural ends mean <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>M</mi><mn>0</mn></msub><mo>&#x0003D;</mo><msub><mi>M</mi><mn>2</mn></msub><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>, and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math></span>: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4</mn><msub><mi>M</mi><mn>1</mn></msub><mo>&#x0003D;</mo><mn>6</mn><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mn>6</mn><mo>&#x0002B;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>18</mn></mrow></math></span>, so <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>M</mi><mn>1</mn></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>4.5</mn></mrow></math></span> (check with <code>f_spline(1, 2)</code>). On <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>1</mn><mo>&#x0002C;</mo><mn>2</mn><mo stretchy="false">]</mo></mrow></math></span></p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>S</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>M</mi><mn>1</mn></msub><mfrac><mrow><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x02212;</mo><mi>x</mi><msup><mo stretchy="false">&#x00029;</mo><mn>3</mn></msup></mrow><mrow><mn>6</mn></mrow></mfrac><mo>&#x0002B;</mo><msub><mi>M</mi><mn>2</mn></msub><mfrac><mrow><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mn>1</mn><msup><mo stretchy="false">&#x00029;</mo><mn>3</mn></msup></mrow><mrow><mn>6</mn></mrow></mfrac><mo>&#x0002B;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>y</mi><mn>1</mn></msub><mo>&#x02212;</mo><mfrac><mrow><msub><mi>M</mi><mn>1</mn></msub></mrow><mrow><mn>6</mn></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x02212;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>y</mi><mn>2</mn></msub><mo>&#x02212;</mo><mfrac><mrow><msub><mi>M</mi><mn>2</mn></msub></mrow><mrow><mn>6</mn></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002E;</mo></mrow></math></div>
+<p>At <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>1.5</mn></mrow></math></span>: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02212;</mo><mn>4.5</mn><mo>&#x000D7;</mo><mn>0.125</mn><mo>&#x0002F;</mo><mn>6</mn><mo>&#x0002B;</mo><mn>3.75</mn><mo>&#x000D7;</mo><mn>0.5</mn><mo>&#x0002B;</mo><mn>2</mn><mo>&#x000D7;</mo><mn>0.5</mn><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>0.09375</mn><mo>&#x0002B;</mo><mn>1.875</mn><mo>&#x0002B;</mo><mn>1</mn><mo>&#x0003D;</mo><mn>2.78125</mn></mrow></math></span>. The spline has a smooth peak at <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math></span> (<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>S</mi><mi>&#x02033;</mi></msup><mo>&#x0003C;</mo><mn>0</mn></mrow></math></span>, bending down), so at 1.5 it sits above the straight line.</p>
+<h3>Code D: Newton’s divided-difference polynomial</h3>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> points determine a unique polynomial of degree <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></math></span>. In Newton form</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>p</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>a</mi><mn>0</mn></msub><mo>&#x0002B;</mo><msub><mi>a</mi><mn>1</mn></msub><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mn>1</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mo>&#x022EF;</mo><mo>&#x0002B;</mo><msub><mi>a</mi><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><munderover><mo>&#x0220F;</mo><mrow><mi>k</mi><mo>&#x0003D;</mo><mn>0</mn></mrow><mrow><mi>n</mi><mo>&#x02212;</mo><mn>2</mn></mrow></munderover><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></div>
+<p>the coefficients are divided differences <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>a</mi><mi>k</mi></msub><mo>&#x0003D;</mo><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mn>0</mn></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">]</mo></mrow></math></span>, built with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mi>j</mi></mrow></msub><mo stretchy="false">]</mo><mo>&#x0003D;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mi>j</mi></mrow></msub><mo stretchy="false">]</mo><mo>&#x02212;</mo><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mi>j</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo stretchy="false">]</mo></mrow><mrow><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mi>j</mi></mrow></msub><mo>&#x02212;</mo><msub><mi>x</mi><mi>i</mi></msub></mrow></mfrac></mstyle></mrow></math></span>. Adding a data point only adds one new coefficient; the old ones stay.</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code># Newton&#x27;s polynomial interpolation with divided differences
+def divided_diff(x, y):
+    # calculates the divided differences table; first row holds coefficients a_i
+    n = len(y)
+    coef = np.zeros([n, n])
+    coef[:, 0] = y
+    for j in range(1, n):
+        for i in range(n - j):
+            coef[i][j] = (coef[i + 1][j - 1] - coef[i][j - 1]) / (x[i + j] - x[i])
+    return coef
+
+def newton_poly(coef, x_data, x):
+    # evaluates the Newton polynomial at point(s) x
+    n = len(x_data) - 1
+    p = coef[n]
+    for k in range(1, n + 1):
+        p = coef[n - k] + (x - x_data[n - k]) * p
+    return p
+
+x_pts = np.array([-5, -1, 0, 2])
+y_pts = np.array([-2, 6, 1, 3])
+
+table = divided_diff(x_pts, y_pts)
+a_s = table[0, :]
+print(&quot;Newton divided-difference coefficients:&quot;, a_s)
+
+x_eval = np.linspace(-5.2, 2.2, 200)
+y_eval = newton_poly(a_s, x_pts, x_eval)
+
+plt.figure(figsize=(7.5, 4.2))
+plt.plot(x_eval, y_eval, &#x27;b-&#x27;, label=&quot;Newton&#x27;s Polynomial&quot;, linewidth=2)
+plt.plot(x_pts, y_pts, &#x27;ro&#x27;, markersize=6, label=&#x27;Data Points&#x27;)
+plt.title(&quot;Newton&#x27;s Polynomial Interpolation (Divided Differences)&quot;, fontsize=12)
+plt.xlabel(&#x27;x&#x27;)
+plt.ylabel(&#x27;y&#x27;)
+plt.legend()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="Output">Newton divided-difference coefficients: [-2.          2.         -1.4         0.48571429]</pre></div>
+
+<figure><img src="./fig-4.png" width="664" height="409" alt="Cubic Newton interpolating polynomial through four points" loading="lazy"></figure>
+
+<h3>The divided-difference table by hand</h3>
+<div class="table-scroll"><table>
+<thead><tr><th><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>i</mi></msub></mrow></math></span></th><th><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">]</mo></mrow></math></span></th><th>1st</th><th>2nd</th><th>3rd</th></tr></thead>
+<tbody>
+<tr><td>−5</td><td><strong>−2</strong></td><td><strong>(6+2)/4 = 2</strong></td><td><strong>(−5−2)/5 = −1.4</strong></td><td><strong>(2+1.4)/7 = 17/35 ≈ 0.485714</strong></td></tr>
+<tr><td>−1</td><td>6</td><td>(1−6)/1 = −5</td><td>(1+5)/3 = 2</td><td></td></tr>
+<tr><td>0</td><td>1</td><td>(3−1)/2 = 1</td><td></td><td></td></tr>
+<tr><td>2</td><td>3</td><td></td><td></td><td></td></tr>
+</tbody></table></div>
+<p>The top row (bold) is exactly the printed <code>[-2, 2, -1.4, 0.48571429]</code>.</p>
+<ul>
+<li><code>divided_diff</code>: <code>coef[i][j]</code> stores <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mi>j</mi></mrow></msub><mo stretchy="false">]</mo></mrow></math></span>. Column 0 holds <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math></span>; each further column is computed from the previous one and has one entry fewer, which is the triangle above.</li>
+<li><code>newton_poly</code> evaluates in nested (Horner) form: start with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x0003D;</mo><msub><mi>a</mi><mn>3</mn></msub></mrow></math></span>, then <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x02190;</mo><msub><mi>a</mi><mn>2</mn></msub><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mn>2</mn></msub><mo stretchy="false">&#x00029;</mo><mi>p</mi></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x02190;</mo><msub><mi>a</mi><mn>1</mn></msub><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mn>1</mn></msub><mo stretchy="false">&#x00029;</mo><mi>p</mi></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x02190;</mo><msub><mi>a</mi><mn>0</mn></msub><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mi>p</mi></mrow></math></span>. That costs <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> multiplications per point, and <code>x</code> can be a whole array.</li>
+<li>Expanded, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02248;</mo><mn>0.4857</mn><msup><mi>x</mi><mn>3</mn></msup><mo>&#x0002B;</mo><mn>1.5143</mn><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><mn>3.9714</mn><mi>x</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></math></span>, which matches <code>np.polyfit(x_pts, y_pts, 3)</code>; the constant 1 is <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>, as it must be.</li>
+<li>With many points, avoid one high-degree polynomial: on equally spaced nodes it shows Runge oscillations near the ends. Use a spline instead.</li>
+</ul>
+
+<h2 id="root-finding">3 · Root finding</h2>
+
+<h3>Idea</h3>
+<p>Find <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>r</mi></msub></mrow></math></span> with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>r</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>. Transcendental equations such as <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>cos</mi><mi>x</mi><mo>&#x02212;</mo><mi>x</mi><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> have no closed form, so we iterate until the residual <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x0007C;</mo><mo>&#x0003C;</mo><mtext>tol</mtext></mrow></math></span> or the step <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x0007C;</mo><mo>&#x0003C;</mo><mtext>tol</mtext></mrow></math></span>.</p>
+<ul>
+<li><strong>Bisection</strong>: by the intermediate value theorem, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>a</mi><mo stretchy="false">&#x00029;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>b</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003C;</mo><mn>0</mn></mrow></math></span> guarantees a root inside. Take the midpoint <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>a</mi><mo>&#x0002B;</mo><mi>b</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>2</mn></mrow></math></span> and keep the half where the sign changes. Convergence is <strong>guaranteed</strong> once the bracket is valid, but the error only halves per step (linear convergence).</li>
+<li><strong>Newton–Raphson</strong>: replace <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> near <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>k</mi></msub></mrow></math></span> by its tangent line (first-order Taylor) and step to the tangent’s zero:</li>
+</ul>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x02212;</mo><mfrac><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo></mrow><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></mfrac><mo>&#x0002E;</mo></mrow></math></div>
+<p>Near a simple root the error obeys <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>e</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02248;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>r</mi></msub><mo stretchy="false">&#x00029;</mo></mrow><mrow><mn>2</mn><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>r</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></mfrac></mstyle><mspace width="0.167em" /><msubsup><mi>e</mi><mi>k</mi><mn>2</mn></msubsup></mrow></math></span> (quadratic convergence), so the number of correct digits roughly doubles each step. The price: sensitivity to the starting guess, and failure when <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02192;</mo><mn>0</mn></mrow></math></span>.</p>
+<h3>Code E: bisection versus Newton for √2</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code># bisection method vs. Newton-Raphson method on f(x) = x^2 - 2
+def my_bisection(f, a, b, tol):
+    if np.sign(f(a)) == np.sign(f(b)):
+        raise ValueError(f&quot;The scalars a={a} and b={b} do not bound a root.&quot;)
+    steps = 0
+    while True:
+        steps += 1
+        m = (a + b) / 2.0
+        if abs(f(m)) &lt; tol or (b - a) / 2.0 &lt; tol:
+            return m, steps
+        if np.sign(f(a)) == np.sign(f(m)):
+            a = m
+        else:
+            b = m
+
+def my_newton(f, df, x0, tol, max_iter=100):
+    x = x0
+    for i in range(1, max_iter + 1):
+        fx = f(x)
+        if abs(fx) &lt; tol:
+            return x, i
+        dfx = df(x)
+        if abs(dfx) &lt; 1e-12:
+            raise ZeroDivisionError(&quot;Derivative near zero. Method failed.&quot;)
+        x = x - fx / dfx
+    return x, max_iter
+
+f_sqrt2 = lambda x: x**2 - 2
+df_sqrt2 = lambda x: 2 * x
+
+r_bis, iters_bis = my_bisection(f_sqrt2, 0, 2, tol=1e-6)
+r_newt, iters_newt = my_newton(f_sqrt2, df_sqrt2, x0=1.5, tol=1e-6)
+
+print(f&quot;Bisection (tol=1e-6):      root = {r_bis:.10f} in {iters_bis} iterations&quot;)
+print(f&quot;Newton-Raphson (tol=1e-6): root = {r_newt:.10f} in {iters_newt} iterations&quot;)
+print(f&quot;Exact sqrt(2):                    {np.sqrt(2):.10f}&quot;)</code></pre>
+<pre class="output" tabindex="0" aria-label="Output">Bisection (tol=1e-6):      root = 1.4142141342 in 21 iterations
+Newton-Raphson (tol=1e-6): root = 1.4142135624 in 4 iterations
+Exact sqrt(2):                    1.4142135624</pre></div>
+
+
+<h3>Why exactly 21 and 4 iterations?</h3>
+<p><strong>Bisection.</strong> At step <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math></span> the bracket has width <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo>&#x0002F;</mo><msup><mn>2</mn><mrow><mi>k</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msup></mrow></math></span>; the code stops when <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>b</mi><mo>&#x02212;</mo><mi>a</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0003D;</mo><mn>2</mn><mo>&#x0002F;</mo><msup><mn>2</mn><mi>k</mi></msup><mo>&#x0003C;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>6</mn></mrow></msup></mrow></math></span>, i.e. <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mi>k</mi></msup><mo>&#x0003E;</mo><mn>2</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mn>6</mn></msup></mrow></math></span>. <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mrow><mn>20</mn></mrow></msup><mo>&#x0003D;</mo><mn>1</mn><mspace width="0.167em" /><mn>048</mn><mspace width="0.167em" /><mn>576</mn></mrow></math></span> is not enough and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mrow><mn>21</mn></mrow></msup><mo>&#x0003D;</mo><mn>2</mn><mspace width="0.167em" /><mn>097</mn><mspace width="0.167em" /><mn>152</mn></mrow></math></span> is, hence 21 steps. The returned midpoint is <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>5.7</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>7</mn></mrow></msup></mrow></math></span> from √2, indeed below the tolerance. The step count depends only on the bracket width and the tolerance, not on <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span>; that predictability is bisection’s strength.</p>
+<p><strong>Newton</strong> (start at 1.5, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><mn>2</mn></mrow></math></span>):</p>
+<div class="table-scroll"><table>
+<thead><tr><th>Loop i</th><th>current <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span></th><th><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x0007C;</mo></mrow></math></span></th><th>error <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mi>x</mi><mo>&#x02212;</mo><msqrt><mn>2</mn></msqrt><mo stretchy="false">&#x0007C;</mo></mrow></math></span></th></tr></thead>
+<tbody>
+<tr><td>1</td><td>1.5</td><td>2.5e−1</td><td>8.6e−2</td></tr>
+<tr><td>2</td><td>1.4166666667</td><td>6.9e−3</td><td>2.5e−3</td></tr>
+<tr><td>3</td><td>1.4142156863</td><td>6.0e−6</td><td>2.1e−6</td></tr>
+<tr><td>4</td><td>1.4142135624</td><td>4.5e−12 &lt; tol → return</td><td>1.6e−12</td></tr>
+</tbody></table></div>
+<p>Here <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>2</mn><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x000B7;</mo><mn>2</mn><msqrt><mn>2</mn></msqrt><mo stretchy="false">&#x00029;</mo><mo>&#x02248;</mo><mn>0.354</mn></mrow></math></span>, and the quadratic law checks out: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.354</mn><mo>&#x000D7;</mo><mo stretchy="false">&#x00028;</mo><mn>2.5</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>3</mn></mrow></msup><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup><mo>&#x02248;</mo><mn>2.1</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>6</mn></mrow></msup></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.354</mn><mo>&#x000D7;</mo><mo stretchy="false">&#x00028;</mo><mn>2.1</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>6</mn></mrow></msup><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup><mo>&#x02248;</mo><mn>1.6</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>12</mn></mrow></msup></mrow></math></span>. Note that <code>my_newton</code> tests <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x0007C;</mo></mrow></math></span> before updating, so loop 4 is “test passes, no update”; the count includes that final check.</p>
+<p><strong>Code details.</strong> <code>my_bisection</code> compares <code>np.sign</code> values instead of testing <code>f(a)*f(m) &lt; 0</code>, which avoids two tiny numbers underflowing to 0 when multiplied. <code>my_newton</code> raises an error when <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x0007C;</mo><mi>&</mi><mi>l</mi><mi>t</mi><mi>;</mi><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>12</mn></mrow></msup></mrow></math></span> instead of dividing by almost zero and flying off.</p>
+<h3>Code F: <code>fsolve</code> succeeding, failing, and finding several roots</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code># SciPy fsolve (success, failure, and multiple roots)
+# transcendental equation: cos(x) - x = 0
+f_cos = lambda x: np.cos(x) - x
+root_cos = fsolve(f_cos, x0=-2)
+print(f&quot;Success: {root_cos[0]:.8f}, residual = {f_cos(root_cos)[0]:.2e}&quot;)
+
+# failure case: 1/x = 0 (no root exists)
+f_inv = lambda x: 1.0 / x
+r_inv, infodict, ier, mesg = fsolve(f_inv, x0=-2, full_output=True)
+print(f&quot;Failure: {r_inv[0]:.2e}, calls = {infodict[&#x27;nfev&#x27;]}, msg = {mesg}&quot;)
+
+# multiple roots: (x^2 - 1)(x - 100) = 0 (roots at -1, 1, 100)
+f_cubic = lambda x: x**3 - 100 * x**2 - x + 100
+guesses = [-5, 2, 80]
+found_roots = [float(fsolve(f_cubic, g)[0]) for g in guesses]
+print(f&quot;Multiple roots with guesses {guesses}: {found_roots}&quot;)</code></pre>
+<pre class="output" tabindex="0" aria-label="Output">Success: 0.73908513, residual = 0.00e+00
+Failure: -3.52e+83, calls = 402, msg = The number of calls to function has reached maxfev = 400.
+Multiple roots with guesses [-5, 2, 80]: [-1.0000000000000022, 1.0, 100.00000000000001]</pre></div>
+
+
+<ul>
+<li><strong>Success:</strong> the only real root of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>cos</mi><mi>x</mi><mo>&#x0003D;</mo><mi>x</mi></mrow></math></span> is 0.73908513 (the Dottie number), reached even from −2. The residual prints as 0.00e+00: exactly zero in double precision, or too small to show.</li>
+<li><strong>Failure:</strong> <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002F;</mo><mi>x</mi><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> has no solution, but <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mn>1</mn><mo>&#x0002F;</mo><mi>x</mi><mo stretchy="false">&#x0007C;</mo></mrow></math></span> shrinks as <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mi>x</mi><mo stretchy="false">&#x0007C;</mo></mrow></math></span> grows, so the solver believes it is getting closer and chases out to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02212;</mo><mn>3.5</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mn>83</mn></mrow></msup></mrow></math></span> until it hits <code>maxfev = 400</code> function calls (402 includes the extra calls for the Jacobian estimate). <strong><code>fsolve</code> still returns a number when it fails</strong>, so always ask for <code>full_output=True</code> and check <code>ier == 1</code>, or substitute the answer back and look at the residual.</li>
+<li><strong>Several roots:</strong> <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>x</mi><mn>3</mn></msup><mo>&#x02212;</mo><mn>100</mn><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><mi>x</mi><mo>&#x0002B;</mo><mn>100</mn><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mn>100</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> has roots −1, 1 and 100. Each starting guess lies in its own basin of attraction and converges to the nearby root. To find all roots, plot or scan for sign changes first, then start once per root.</li>
+<li>The default tolerance <code>xtol = 1.49012e-8</code> is exactly <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msqrt><mrow><msub><mi>&#x003B5;</mi><mrow><mtext>mach</mtext></mrow></msub></mrow></msqrt><mo>&#x0003D;</mo><msqrt><mrow><mn>2.22</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>16</mn></mrow></msup></mrow></msqrt></mrow></math></span>, the accuracy typically reachable when derivatives are estimated by finite differences.</li>
+</ul>
+
+<h2 id="differentiation">4 · Numerical differentiation</h2>
+
+<h3>Difference formulas and their errors from Taylor series</h3>
+<p>On a uniform grid <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>j</mi></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mn>0</mn></msub><mo>&#x0002B;</mo><mi>j</mi><mi>h</mi></mrow></math></span> expand</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mrow><mi>j</mi><mi>&#x000B1;</mi><mn>1</mn></mrow></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>f</mi><mi>j</mi></msub><mi>&#x000B1;</mi><mi>h</mi><msubsup><mi>f</mi><mi>j</mi><mi>&#x02032;</mi></msubsup><mo>&#x0002B;</mo><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn></mrow></mfrac><msubsup><mi>f</mi><mi>j</mi><mi>&#x02033;</mi></msubsup><mi>&#x000B1;</mi><mfrac><mrow><msup><mi>h</mi><mn>3</mn></msup></mrow><mrow><mn>6</mn></mrow></mfrac><msubsup><mi>f</mi><mi>j</mi><mi>&#x02034;</mi></msubsup><mo>&#x0002B;</mo><mfrac><mrow><msup><mi>h</mi><mn>4</mn></msup></mrow><mrow><mn>24</mn></mrow></mfrac><msubsup><mi>f</mi><mi>j</mi><mi>&#x02057;</mi></msubsup><mi>&#x000B1;</mi><mo>&#x022EF;</mo></mrow></math></div>
+<ul>
+<li>Take the <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x0002B;</mo></mrow></math></span> expansion alone, rearrange and divide by <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span>: the forward difference <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><msub><mi>f</mi><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><msub><mi>f</mi><mi>j</mi></msub></mrow><mrow><mi>h</mi></mrow></mfrac></mstyle><mo>&#x0003D;</mo><msubsup><mi>f</mi><mi>j</mi><mi>&#x02032;</mi></msubsup><mo>&#x0002B;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mi>h</mi></mrow><mrow><mn>2</mn></mrow></mfrac></mstyle><msubsup><mi>f</mi><mi>j</mi><mi>&#x02033;</mi></msubsup><mo>&#x0002B;</mo><mo>&#x022EF;</mo></mrow></math></span> has leading error <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><mi>h</mi></mrow><mrow><mn>2</mn></mrow></mfrac></mstyle><msup><mi>f</mi><mi>&#x02033;</mi></msup></mrow></math></span>, first order <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>. Backward is analogous.</li>
+<li><strong>Subtract</strong> the two expansions and the even terms cancel: the central difference <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><msub><mi>f</mi><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><msub><mi>f</mi><mrow><mi>j</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub></mrow><mrow><mn>2</mn><mi>h</mi></mrow></mfrac></mstyle><mo>&#x0003D;</mo><msubsup><mi>f</mi><mi>j</mi><mi>&#x02032;</mi></msubsup><mo>&#x0002B;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>6</mn></mrow></mfrac></mstyle><msubsup><mi>f</mi><mi>j</mi><mi>&#x02034;</mi></msubsup><mo>&#x0002B;</mo><mo>&#x022EF;</mo></mrow></math></span> is second order, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>.</li>
+<li><strong>Add</strong> them and the odd terms cancel: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><msub><mi>f</mi><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><mn>2</mn><msub><mi>f</mi><mi>j</mi></msub><mo>&#x0002B;</mo><msub><mi>f</mi><mrow><mi>j</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub></mrow><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac></mstyle><mo>&#x0003D;</mo><msubsup><mi>f</mi><mi>j</mi><mi>&#x02033;</mi></msubsup><mo>&#x0002B;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>12</mn></mrow></mfrac></mstyle><msubsup><mi>f</mi><mi>j</mi><mi>&#x02057;</mi></msubsup><mo>&#x0002B;</mo><mo>&#x022EF;</mo></mrow></math></span>, also <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>.</li>
+</ul>
+<h3>Code G: differences of cos x and the log–log convergence plot</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code># finite differences, second derivative, and log-log convergence
+h = 0.1
+x_grid = np.arange(0, 2 * np.pi, h)
+y_grid = np.cos(x_grid)
+
+forward_diff = np.diff(y_grid) / h
+backward_diff = np.diff(y_grid) / h
+central_diff = (y_grid[2:] - y_grid[:-2]) / (2 * h)
+second_diff = (y_grid[2:] - 2 * y_grid[1:-1] + y_grid[:-2]) / (h**2)
+
+err_fwd = np.max(np.abs(-np.sin(x_grid[:-1]) - forward_diff))
+err_bwd = np.max(np.abs(-np.sin(x_grid[1:]) - backward_diff))
+err_cent = np.max(np.abs(-np.sin(x_grid[1:-1]) - central_diff))
+err_sec = np.max(np.abs(-np.cos(x_grid[1:-1]) - second_diff))
+
+print(f&quot;Step size h = {h}&quot;)
+print(f&quot;Max Error (Forward Diff, O(h)):     {err_fwd:.6f}&quot;)
+print(f&quot;Max Error (Backward Diff, O(h)):    {err_bwd:.6f}&quot;)
+print(f&quot;Max Error (Central Diff, O(h^2)):   {err_cent:.6f}&quot;)
+print(f&quot;Max Error (Second Deriv, O(h^2)):   {err_sec:.6f}&quot;)
+
+# log-log error scaling over diminishing step sizes h
+step_sizes, errors_fwd, errors_cent = [], [], []
+h_val = 1.0
+for _ in range(10):
+    h_val /= 2.0
+    step_sizes.append(h_val)
+    x_h = np.arange(0, 2 * np.pi, h_val)
+    y_h = np.cos(x_h)
+    errors_fwd.append(np.max(np.abs(-np.sin(x_h[:-1]) - np.diff(y_h) / h_val)))
+    errors_cent.append(np.max(np.abs(-np.sin(x_h[1:-1]) - (y_h[2:] - y_h[:-2]) / (2 * h_val))))
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.5))
+ax1.plot(x_grid[:-1], forward_diff, &#x27;b--&#x27;, label=&#x27;Forward Diff (O(h))&#x27;)
+ax1.plot(x_grid[1:-1], central_diff, &#x27;g:&#x27;, label=&#x27;Central Diff (O(h^2))&#x27;, linewidth=2.5)
+ax1.plot(x_grid, -np.sin(x_grid), &#x27;r-&#x27;, label=&#x27;Exact -sin(x)&#x27;, alpha=0.5, linewidth=2)
+ax1.set_title(&#x27;First Derivative Approximations (h = 0.1)&#x27;)
+ax1.set_xlabel(&#x27;x&#x27;)
+ax1.set_ylabel(&quot;f&#x27;(x)&quot;)
+ax1.legend()
+
+ax2.loglog(step_sizes, errors_fwd, &#x27;o-&#x27;, label=&#x27;Forward Diff (Slope ~ 1)&#x27;)
+ax2.loglog(step_sizes, errors_cent, &#x27;o-&#x27;, label=&#x27;Central Diff (Slope ~ 2)&#x27;)
+ax2.set_title(&#x27;Log-Log Error Scaling vs. Step Size h&#x27;)
+ax2.set_xlabel(&#x27;Step Size h&#x27;)
+ax2.set_ylabel(&#x27;Maximum Absolute Error&#x27;)
+ax2.legend()
+
+plt.tight_layout()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="Output">Step size h = 0.1
+Max Error (Forward Diff, O(h)):     0.049984
+Max Error (Backward Diff, O(h)):    0.049970
+Max Error (Central Diff, O(h^2)):   0.001666
+Max Error (Second Deriv, O(h^2)):   0.000832</pre></div>
+
+<figure><img src="./fig-5.png" width="1289" height="440" alt="Left: forward and central differences against the exact derivative at h = 0.1; right: log–log maximum error against step size, slopes about 1 and 2" loading="lazy"></figure>
+
+<h3>Predicting every printed number from the leading error term</h3>
+<p>Every derivative of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>cos</mi><mi>x</mi></mrow></math></span> has maximum absolute value 1, so with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>0.1</mn></mrow></math></span> the leading terms predict:</p>
+<div class="table-scroll"><table>
+<thead><tr><th>Formula</th><th>Predicted max error</th><th>Printed</th></tr></thead>
+<tbody>
+<tr><td>forward / backward</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0003D;</mo><mn>0.05</mn></mrow></math></span></td><td>0.049984 / 0.049970</td></tr>
+<tr><td>central (1st derivative)</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002F;</mo><mn>6</mn><mo>&#x0003D;</mo><mn>0.001667</mn></mrow></math></span></td><td>0.001666</td></tr>
+<tr><td>central (2nd derivative)</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002F;</mo><mn>12</mn><mo>&#x0003D;</mo><mn>0.000833</mn></mrow></math></span></td><td>0.000832</td></tr>
+</tbody></table></div>
+<p>Prediction and measurement agree to three digits, so the leading term dominates completely. In the right panel the forward difference has slope about 1 (halve <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span>, halve the error) and the central difference slope about 2 (halve <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span>, quarter the error). <strong>Reading a slope on a log–log plot is reading the order of convergence.</strong></p>
+<ul>
+<li><code>np.diff(y_grid) / h</code> is computed once; the same array serves as the forward difference (attached to <code>x[:-1]</code>) and the backward difference (attached to <code>x[1:]</code>). The only difference is which grid point the quotient is credited to.</li>
+<li>The central difference <code>(y[2:] - y[:-2]) / (2*h)</code> has length <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>&#x02212;</mo><mn>2</mn></mrow></math></span> and belongs to the interior points <code>x[1:-1]</code>. Mismatched slice lengths are the most common error message on exams.</li>
+</ul>
+<h3>Noise and round-off: smaller h is not always better</h3>
+<p>If the signal carries small high-frequency noise, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo>&#x0003D;</mo><mi>cos</mi><mi>x</mi><mo>&#x0002B;</mo><mi>&#x003B5;</mi><mi>sin</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003C9;</mi><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>, the noise in the derivative has amplitude <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B5;</mi><mi>&#x003C9;</mi></mrow></math></span>; with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B5;</mi><mo>&#x0003D;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>3</mn></mrow></msup></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003C9;</mi><mo>&#x0003D;</mo><msup><mn>10</mn><mn>3</mn></msup></mrow></math></span> that is 1, as large as the true derivative. Dividing <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00394;</mi><mi>y</mi></mrow></math></span> by a small <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span> amplifies noise.</p>
+<p>Even without measurement noise, double-precision round-off <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B4;</mi><mo>&#x02248;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>16</mn></mrow></msup></mrow></math></span> gets amplified: the central difference’s total error is roughly <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>6</mn></mrow></mfrac></mstyle><mi>M</mi><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><mi>&#x003B4;</mi></mrow><mrow><mi>h</mi></mrow></mfrac></mstyle></mrow></math></span>, smallest near <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mi>&#x0007E;</mi><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>5</mn></mrow></msup></mrow></math></span>. Extra experiment for this page (<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo>&#x0003D;</mo><mi>cos</mi><mi>x</mi></mrow></math></span> at <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math></span>):</p>
+<div class="table-scroll"><table>
+<thead><tr><th><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span></th><th>10⁻¹</th><th>10⁻³</th><th>10⁻⁵</th><th>10⁻⁷</th><th>10⁻⁹</th></tr></thead>
+<tbody>
+<tr><td>forward error</td><td>2.6e−2</td><td>2.7e−4</td><td>2.7e−6</td><td>2.8e−8</td><td>1.3e−7 ↑</td></tr>
+<tr><td>central error</td><td>1.4e−3</td><td>1.4e−7</td><td>1.1e−11</td><td>3.1e−10 ↑</td><td>1.9e−8 ↑</td></tr>
+</tbody></table></div>
+
+<h2 id="integration">5 · Numerical integration</h2>
+
+<h3>Five quadrature rules</h3>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> equally spaced points split <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mi>a</mi><mo>&#x0002C;</mo><mi>b</mi><mo stretchy="false">]</mo></mrow></math></span> into <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></math></span> panels with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>b</mi><mo>&#x02212;</mo><mi>a</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>.</p>
+<ul>
+<li><strong>Left / right Riemann sums</strong> <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x02211;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span>: rectangles, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span> per panel, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> globally.</li>
+<li><strong>Midpoint rule</strong> <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x02211;</mo><mi>f</mi><mspace width="negativethinmathspace" /><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>&#x0002B;</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow><mrow><mn>2</mn></mrow></mfrac></mstyle><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math></span>: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span> globally, but needs function values at midpoints (unavailable for purely discrete data).</li>
+<li><strong>Trapezoid rule</strong>: linear interpolation on each panel,</li>
+</ul>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mo>&#x0222B;</mo><mi>a</mi><mi>b</mi></msubsup><mi>f</mi><mspace width="0.167em" /><mi>d</mi><mi>x</mi><mo>&#x02248;</mo><mfrac><mrow><mi>h</mi></mrow><mrow><mn>2</mn></mrow></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mn>2</mn><msubsup><mo>&#x02211;</mo><mrow><mi>i</mi><mo>&#x0003D;</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>&#x02212;</mo><mn>2</mn></mrow></msubsup><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x0002C;</mo><mspace width="1em" /><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo><mo>&#x0002E;</mo></mrow></math></div>
+<ul><li><strong>Simpson’s 1/3 rule</strong>: a parabola through every pair of panels, so <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> must be <strong>odd</strong> (an even number of panels),</li></ul>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mo>&#x0222B;</mo><mi>a</mi><mi>b</mi></msubsup><mi>f</mi><mspace width="0.167em" /><mi>d</mi><mi>x</mi><mo>&#x02248;</mo><mfrac><mrow><mi>h</mi></mrow><mrow><mn>3</mn></mrow></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mn>4</mn><msub><mo>&#x02211;</mo><mrow><mi>i</mi><mspace width="0.167em" /><mtext>odd</mtext></mrow></msub><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mn>2</mn><msub><mo>&#x02211;</mo><mrow><mi>i</mi><mspace width="0.167em" /><mtext>even</mtext></mrow></msub><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x0002C;</mo><mspace width="1em" /><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo></mrow></math></div>
+<p>exact for polynomials up to degree three (the error term involves <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02057;</mi></msup></mrow></math></span>).</p>
+<h3>Code H: five hand-written rules on sin x</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code># manual integration methods on sin(x) from 0 to pi (exact = 2.0)
+a, b, n = 0, np.pi, 11
+h = (b - a) / (n - 1)
+x = np.linspace(a, b, n)
+f = np.sin(x)
+
+I_riemannL = h * np.sum(f[:-1])
+I_riemannR = h * np.sum(f[1:])
+x_mid = (x[:-1] + x[1:]) / 2.0
+I_mid = h * np.sum(np.sin(x_mid))
+I_trap = (h / 2.0) * (f[0] + 2 * np.sum(f[1:-1]) + f[-1])
+I_simp = (h / 3.0) * (f[0] + 4 * np.sum(f[1:-1:2]) + 2 * np.sum(f[2:-1:2]) + f[-1])
+
+print(f&quot;Grid points n = {n}, Step size h = {h:.4f} (Exact = 2.0)&quot;)
+print(f&quot;Left Riemann:  {I_riemannL:.8f} | Error: {2.0 - I_riemannL:.8f}&quot;)
+print(f&quot;Right Riemann: {I_riemannR:.8f} | Error: {2.0 - I_riemannR:.8f}&quot;)
+print(f&quot;Midpoint Rule: {I_mid:.8f} | Error: {2.0 - I_mid:.8f}&quot;)
+print(f&quot;Trapezoid:     {I_trap:.8f} | Error: {2.0 - I_trap:.8f}&quot;)
+print(f&quot;Simpson&#x27;s 1/3: {I_simp:.8f} | Error: {2.0 - I_simp:.8f}&quot;)</code></pre>
+<pre class="output" tabindex="0" aria-label="Output">Grid points n = 11, Step size h = 0.3142 (Exact = 2.0)
+Left Riemann:  1.98352354 | Error: 0.01647646
+Right Riemann: 1.98352354 | Error: 0.01647646
+Midpoint Rule: 2.00824841 | Error: -0.00824841
+Trapezoid:     1.98352354 | Error: 0.01647646
+Simpson&#x27;s 1/3: 2.00010952 | Error: -0.00010952</pre></div>
+
+
+<h3>The three “coincidences” in the output all have reasons</h3>
+<p><strong>1. Left = right = trapezoid.</strong> Right minus left is <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo stretchy="false">[</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="false">]</mo><mo>&#x0003D;</mo><mi>h</mi><mo stretchy="false">[</mo><mi>sin</mi><mi>&#x003C0;</mi><mo>&#x02212;</mo><mi>sin</mi><mn>0</mn><mo stretchy="false">]</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>, and the trapezoid rule is their average. When the endpoint values vanish, all three must agree.</p>
+<p><strong>2. The error sizes can be predicted.</strong> The Euler–Maclaurin formula gives the leading errors (<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mi>&#x003C0;</mi><mo>&#x0002F;</mo><mn>10</mn></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mi>cos</mi></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02034;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>cos</mi></mrow></math></span>):</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>I</mi><mo>&#x02212;</mo><mi>T</mi><mo>&#x02248;</mo><mo>&#x02212;</mo><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>12</mn></mrow></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>b</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>a</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x0003D;</mo><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>6</mn></mrow></mfrac><mo>&#x0003D;</mo><mn>0.01645</mn><mo>&#x0002C;</mo><mspace width="2em" /><mi>I</mi><mo>&#x02212;</mo><mi>M</mi><mo>&#x02248;</mo><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>24</mn></mrow></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>b</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>a</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x0003D;</mo><mo>&#x02212;</mo><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>12</mn></mrow></mfrac><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>0.00822</mn><mo>&#x0002C;</mo></mrow></math></div>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>I</mi><mo>&#x02212;</mo><mi>S</mi><mo>&#x02248;</mo><mo>&#x02212;</mo><mfrac><mrow><msup><mi>h</mi><mn>4</mn></msup></mrow><mrow><mn>180</mn></mrow></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><msup><mi>f</mi><mi>&#x02034;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>b</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><msup><mi>f</mi><mi>&#x02034;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>a</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x0003D;</mo><mo>&#x02212;</mo><mfrac><mrow><msup><mi>h</mi><mn>4</mn></msup></mrow><mrow><mn>90</mn></mrow></mfrac><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>0.000108</mn><mo>&#x0002E;</mo></mrow></math></div>
+<p>The printed errors are 0.016476, −0.008248 and −0.000110, matching to three significant figures. The signs make sense too: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>sin</mi></mrow></math></span> bends downward (<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo>&#x0003C;</mo><mn>0</mn></mrow></math></span>), the trapezoid’s chords lie under the curve, so the trapezoid underestimates and the midpoint rule overestimates.</p>
+<p><strong>3. The midpoint error is about −1/2 of the trapezoid error.</strong> So <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><mn>2</mn><mi>M</mi><mo>&#x0002B;</mo><mi>T</mi></mrow><mrow><mn>3</mn></mrow></mfrac></mstyle></mrow></math></span> cancels the <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></math></span> term: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x000D7;</mo><mn>2.00824841</mn><mo>&#x0002B;</mo><mn>1.98352354</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>3</mn><mo>&#x0003D;</mo><mn>2.0000068</mn></mrow></math></span>, better than Simpson here, because it is Simpson’s rule with half the step.</p>
+<ul>
+<li>Slicing: <code>f[1:-1:2]</code> picks odd indices 1, 3, …, 9 (weight 4) and <code>f[2:-1:2]</code> picks even indices 2, 4, …, 8 (weight 2). <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0003D;</mo><mn>11</mn></mrow></math></span> is odd, which Simpson requires.</li>
+<li>The midpoint rule calls <code>np.sin(x_mid)</code>: it needs the function itself, not just tabulated data.</li>
+</ul>
+<h3>Code I: SciPy’s integration functions</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code># SciPy integration (trapezoid, cumulative_trapezoid, quad)
+I_scipy_trap = trapezoid(f, x)
+I_quad, est_err = quad(np.sin, 0, np.pi)
+
+print(f&quot;scipy.integrate.trapezoid: {I_scipy_trap:.8f}&quot;)
+print(f&quot;scipy.integrate.quad:      {I_quad:.14f} (Est. Error Bound: {est_err:.2e})&quot;)
+
+# cumulative integral of sin(t) from 0 to x is 1 - cos(x)
+x_fine = np.arange(0, np.pi, 0.01)
+F_exact = 1.0 - np.cos(x_fine)
+F_approx = cumulative_trapezoid(np.sin(x_fine), x_fine, initial=0)
+
+plt.figure(figsize=(7.5, 4.2))
+plt.plot(x_fine, F_exact, &#x27;b-&#x27;, label=&#x27;Exact: $F(x) = 1 - \cos(x)$&#x27;, linewidth=2.5)
+plt.plot(x_fine, F_approx, &#x27;r--&#x27;, label=&#x27;cumulative_trapezoid(sin(x))&#x27;, linewidth=1.5)
+plt.title(&#x27;Cumulative Integration of sin(x) from 0 to x&#x27;)
+plt.xlabel(&#x27;x&#x27;)
+plt.ylabel(&#x27;F(x)&#x27;)
+plt.legend()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="Output">scipy.integrate.trapezoid: 1.98352354
+scipy.integrate.quad:      2.00000000000000 (Est. Error Bound: 2.22e-14)</pre></div>
+
+<figure><img src="./fig-6.png" width="661" height="409" alt="Cumulative trapezoid integral overlapping the exact 1 − cos x" loading="lazy"></figure>
+
+<ul>
+<li><code>trapezoid(f, x)</code> matches the hand-written trapezoid exactly (1.98352354). Note the argument order: <strong>y first, then x</strong>.</li>
+<li><code>quad(np.sin, 0, np.pi)</code> takes a <strong>function</strong>, not an array, integrates it with adaptive Gauss–Kronrod quadrature (QUADPACK) and returns <code>(value, error bound)</code>. The bound 2.2e−14 is an estimate, not the exact error.</li>
+<li><code>cumulative_trapezoid(..., initial=0)</code> returns the running integral <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi><mo stretchy="false">&#x00028;</mo><mi>X</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msubsup><mo>&#x0222B;</mo><mrow><msub><mi>x</mi><mn>0</mn></msub></mrow><mi>X</mi></msubsup><mi>f</mi><mspace width="0.167em" /><mi>d</mi><mi>t</mi></mrow></math></span> at every point; <code>initial=0</code> prepends a 0 so the result has the same length as <code>x</code> and can be plotted directly.</li>
+<li><strong>Small trap:</strong> in the legend string <code>'$F(x) = 1 - \cos(x)$'</code>, <code>\c</code> is not a valid escape, and Python 3.12+ emits a <code>SyntaxWarning</code> (the result is still right). Write Matplotlib LaTeX labels as raw strings, <code>r'$...$'</code>. The same applies to <code>'\sin'</code> in the RK4 cell.</li>
+</ul>
+
+<h2 id="ivp">6 · ODE initial value problems</h2>
+
+<h3>Reduction of order: every n-th order ODE becomes a first-order system</h3>
+<p>Define the state vector <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi mathvariant="bold">S</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">[</mo><mi>x</mi><mo>&#x0002C;</mo><msup><mi>x</mi><mi>&#x02032;</mi></msup><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msup><mi>x</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></msup><msup><mo stretchy="false">]</mo><mi>T</mi></msup></mrow></math></span> to get <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mi>d</mi><mi mathvariant="bold">S</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mstyle><mo>&#x0003D;</mo><mi mathvariant="bold">F</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo>&#x0002C;</mo><mi mathvariant="bold">S</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>. Example: the spring <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>x</mi><mi>&#x02033;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>&#x003C9;</mi><mn>2</mn></msup><mi>x</mi></mrow></math></span> becomes</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi mathvariant="bold">S</mi><mo>&#x0003D;</mo><mo>&#x0005B;</mo><mtable><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mi>v</mi></mtd></mtr></mtable><mo>&#x0005D;</mo><mo>&#x0002C;</mo><mspace width="2em" /><mfrac><mrow><mi>d</mi><mi mathvariant="bold">S</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>&#x0003D;</mo><mo>&#x0005B;</mo><mtable><mtr><mtd><mi>v</mi></mtd></mtr><mtr><mtd><mo>&#x02212;</mo><msup><mi>&#x003C9;</mi><mn>2</mn></msup><mi>x</mi></mtd></mtr></mtable><mo>&#x0005D;</mo><mo>&#x0002E;</mo></mrow></math></div>
+<p>An initial value problem specifies the whole state <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi mathvariant="bold">S</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> at one starting time. Every solver, hand-written or <code>solve_ivp</code>, accepts only this first-order form.</p>
+<h3>Three families of steppers</h3>
+<ul>
+<li><strong>Explicit Euler</strong> <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>S</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mi>h</mi><mi>F</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002C;</mo><msub><mi>S</mi><mi>j</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span>: uses only the slope at the start, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> globally.</li>
+<li><strong>Predictor–corrector (Heun / RK2)</strong>: predict <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover><mi>S</mi><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow></math></span> with Euler, then correct with the average of both end slopes, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>.</li>
+<li><strong>RK4</strong>: four slopes per step,</li>
+</ul>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>k</mi><mn>1</mn></msub><mo>&#x0003D;</mo><mi>F</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002C;</mo><msub><mi>S</mi><mi>j</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="0.278em" /><msub><mi>k</mi><mn>2</mn></msub><mo>&#x0003D;</mo><mi>F</mi><mspace width="negativethinmathspace" /><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><mo>&#x0002C;</mo><msub><mi>S</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><msub><mi>k</mi><mn>1</mn></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002C;</mo><mspace width="0.278em" /><msub><mi>k</mi><mn>3</mn></msub><mo>&#x0003D;</mo><mi>F</mi><mspace width="negativethinmathspace" /><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><mo>&#x0002C;</mo><msub><mi>S</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><msub><mi>k</mi><mn>2</mn></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002C;</mo><mspace width="0.278em" /><msub><mi>k</mi><mn>4</mn></msub><mo>&#x0003D;</mo><mi>F</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mi>h</mi><mo>&#x0002C;</mo><msub><mi>S</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mi>h</mi><msub><mi>k</mi><mn>3</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo></mrow></math></div>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>S</mi><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>S</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mfrac><mi>h</mi><mn>6</mn></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>k</mi><mn>1</mn></msub><mo>&#x0002B;</mo><mn>2</mn><msub><mi>k</mi><mn>2</mn></msub><mo>&#x0002B;</mo><mn>2</mn><msub><mi>k</mi><mn>3</mn></msub><mo>&#x0002B;</mo><msub><mi>k</mi><mn>4</mn></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002C;</mo><mspace width="2em" /><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo><mo>&#x0002E;</mo></mrow></math></div>
+<h3>Code J: Euler versus RK4 on S′ = cos t</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code># explicit Euler vs. RK4 on S&#x27;(t) = cos(t), S(0) = 0 (exact: sin(t))
+def rk4_step(f, t, s, h):
+    k1 = f(t, s)
+    k2 = f(t + 0.5 * h, s + 0.5 * h * k1)
+    k3 = f(t + 0.5 * h, s + 0.5 * h * k2)
+    k4 = f(t + h, s + h * k3)
+    return s + (h / 6) * (k1 + 2 * k2 + 2 * k3 + k4)
+
+def solve_ode(method, f, t_span, s0, h):
+    t = np.arange(t_span[0], t_span[1] + h, h)
+    s = np.zeros(len(t))
+    s[0] = s0
+    for i in range(len(t) - 1):
+        if method == &#x27;euler&#x27;:
+            s[i + 1] = s[i] + h * f(t[i], s[i])
+        elif method == &#x27;rk4&#x27;:
+            s[i + 1] = rk4_step(f, t[i], s[i], h)
+    return t, s
+
+f_cos_ode = lambda t, s: np.cos(t)
+h = 0.5
+t_e, s_e = solve_ode(&#x27;euler&#x27;, f_cos_ode, (0, 2 * np.pi), 0.0, h)
+t_rk4, s_rk4 = solve_ode(&#x27;rk4&#x27;, f_cos_ode, (0, 2 * np.pi), 0.0, h)
+
+err_e = np.abs(s_e - np.sin(t_e))
+err_rk4 = np.abs(s_rk4 - np.sin(t_rk4))
+print(f&quot;Euler Max Error (h={h}): {np.max(err_e):.4e}&quot;)
+print(f&quot;RK4 Max Error (h={h}):   {np.max(err_rk4):.4e}&quot;)
+
+t_dense = np.linspace(0, 2 * np.pi, 200)
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.5))
+ax1.plot(t_dense, np.sin(t_dense), &#x27;k-&#x27;, lw=2, label=&#x27;Exact: $\sin(t)$&#x27;)
+ax1.plot(t_e, s_e, &#x27;b:&#x27;, lw=2, label=&#x27;Euler ($h = 0.5$)&#x27;)
+ax1.plot(t_rk4, s_rk4, &#x27;r--&#x27;, lw=2, label=&#x27;RK4 ($h = 0.5$)&#x27;)
+ax1.set_title(&#x27;Trajectory: RK4 vs. Explicit Euler&#x27;)
+ax1.set_xlabel(&#x27;Time $t$&#x27;)
+ax1.set_ylabel(&#x27;$S(t)$&#x27;)
+ax1.legend()
+
+ax2.plot(t_e, err_e + 1e-16, &#x27;b:&#x27;, lw=2, label=&#x27;Euler Error&#x27;)
+ax2.plot(t_rk4, err_rk4 + 1e-16, &#x27;r--&#x27;, lw=2, label=&#x27;RK4 Error&#x27;)
+ax2.set_yscale(&#x27;log&#x27;)
+ax2.set_title(&#x27;Absolute Error Comparison (Log Scale)&#x27;)
+ax2.set_xlabel(&#x27;Time $t$&#x27;)
+ax2.set_ylabel(&#x27;$|S_{num} - \sin(t)|$&#x27;)
+ax2.legend()
+
+plt.tight_layout()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="Output">Euler Max Error (h=0.5): 4.9455e-01
+RK4 Max Error (h=0.5):   2.1809e-05</pre></div>
+
+<figure><img src="./fig-7.png" width="1289" height="440" alt="Left: Euler and RK4 trajectories at h = 0.5 against the exact sin t; right: their absolute errors on a log scale" loading="lazy"></figure>
+
+<h3>Key insight: this ODE is really an integral</h3>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo>&#x0002C;</mo><mi>S</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>cos</mi><mi>t</mi></mrow></math></span> does not depend on <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math></span>, so <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msubsup><mo>&#x0222B;</mo><mn>0</mn><mi>t</mi></msubsup><mi>cos</mi><mi>&#x003C4;</mi><mspace width="0.167em" /><mi>d</mi><mi>&#x003C4;</mi></mrow></math></span> and solving the ODE is numerical integration:</p>
+<ul>
+<li><strong>Euler = left Riemann sum</strong>: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mi>n</mi></msub><mo>&#x0003D;</mo><mi>h</mi><msub><mo>&#x02211;</mo><mrow><mi>j</mi><mo>&#x0003C;</mo><mi>n</mi></mrow></msub><mi>cos</mi><msub><mi>t</mi><mi>j</mi></msub></mrow></math></span>. The left sum’s leading error is about <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><mo stretchy="false">[</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>n</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo stretchy="false">]</mo><mo>&#x0003D;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><mo stretchy="false">&#x00028;</mo><mi>cos</mi><msub><mi>t</mi><mi>n</mi></msub><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>, largest where <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>cos</mi><msub><mi>t</mi><mi>n</mi></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>1</mn></mrow></math></span> (<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi><mo>&#x02248;</mo><mi>&#x003C0;</mi></mrow></math></span>) at roughly <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>0.5</mn></mrow></math></span>. The observed maximum, 0.4945 at <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi><mo>&#x0003D;</mo><mn>3.0</mn></mrow></math></span>, matches.</li>
+<li><strong>RK4 = Simpson’s rule</strong>: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>k</mi><mn>2</mn></msub><mo>&#x0003D;</mo><msub><mi>k</mi><mn>3</mn></msub><mo>&#x0003D;</mo><mi>cos</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>, so <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>S</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>6</mn></mfrac></mstyle><mo stretchy="false">[</mo><mi>cos</mi><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mn>4</mn><mi>cos</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mi>cos</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">]</mo></mrow></math></span>, which is Simpson with half-step <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn></mrow></math></span>. That is why RK4 and Simpson are both fourth order; the error is only <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2.2</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>5</mn></mrow></msup></mrow></math></span>, four orders of magnitude below Euler.</li>
+</ul>
+<p>The right panel has a log axis: the two curves differ by about <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>10</mn><mn>4</mn></msup></mrow></math></span>, while RK4 costs only four function calls per step.</p>
+<h3>Two things in the code worth noticing</h3>
+<ul>
+<li><strong>Overshooting the end:</strong> <code>np.arange(0, 2*np.pi + h, h)</code> produces 0, 0.5, …, 6.5, fourteen points, and 6.5 is already beyond <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mi>&#x003C0;</mi><mo>&#x02248;</mo><mn>6.283</mn></mrow></math></span>. <code>arange</code> walks by step size and does not promise to stop on the endpoint. When the endpoint matters, use <code>N = round(T/h)</code> with <code>np.linspace(0, T, N+1)</code>, or at least check <code>t[-1]</code>.</li>
+<li><code>s = np.zeros(len(t))</code> stores only a scalar state. For systems use <code>np.zeros((len(t), n_states))</code> and have <code>f</code> return an array.</li>
+</ul>
+<h3><code>solve_ivp</code> and stiffness</h3>
+<p><code>solve_ivp(fun, t_span, y0, method='RK45', t_eval=None, rtol=1e-3, atol=1e-6)</code> adapts the step so each local error stays below <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>atol</mtext><mo>&#x0002B;</mo><mtext>rtol</mtext><mo>&#x000B7;</mo><mo stretchy="false">&#x0007C;</mo><mi>S</mi><mo stretchy="false">&#x0007C;</mo></mrow></math></span>. <code>t_eval</code> only chooses where results are <em>reported</em>; it does not set the internal steps. The default <code>rtol=1e-3</code> is loose, so tighten it whenever you compare accuracies.</p>
+<p>A <strong>stiff</strong> equation mixes fast and slow time scales, e.g. <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>1000</mn><mo stretchy="false">&#x00028;</mo><mi>y</mi><mo>&#x02212;</mo><mi>cos</mi><mi>t</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>: the solution itself follows <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>cos</mi><mi>t</mi></mrow></math></span> slowly, but explicit stability demands <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x02272;</mo><mn>2</mn><mo>&#x0002F;</mo><mn>1000</mn></mrow></math></span>, so the fastest scale throttles the step and the step count explodes. Implicit methods, <code>'Radau'</code> and <code>'BDF'</code>, have no such stability limit and can take steps as large as accuracy allows.</p>
+
+<h2 id="bvp">7 · ODE boundary value problems</h2>
+
+<h3>The problem: conditions at both ends</h3>
+<p>An <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span>-th order ODE needs <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> independent conditions. An IVP puts all of them at the start; a BVP splits them between the two ends of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mi>a</mi><mo>&#x0002C;</mo><mi>b</mi><mo stretchy="false">]</mo></mrow></math></span>. The rocket problem here is</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mi>y</mi><mi>&#x02033;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><mo>&#x0002C;</mo><mspace width="2em" /><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn><mo>&#x0002C;</mo><mspace width="1em" /><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>50</mn><mo>&#x0002E;</mo></mrow></math></div>
+<p>We know the starting and final heights but not the launch speed <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>. The analytic solution is <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><msub><mi>v</mi><mn>0</mn></msub><mi>t</mi><mo>&#x02212;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>g</mi><msup><mi>t</mi><mn>2</mn></msup></mrow></math></span>, and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>50</mn></mrow></math></span> gives <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>34.5</mn></mrow></math></span> m/s, the reference answer for all three numerical methods below.</p>
+<h3>Code K: the shooting method</h3>
+<p>Treat the missing condition as an unknown: guess <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>v</mi><mn>0</mn></msub></mrow></math></span>, integrate the IVP to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi><mo>&#x0003D;</mo><mn>5</mn></mrow></math></span>, define the boundary residual <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo stretchy="false">&#x00028;</mo><msub><mi>v</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>5</mn><mi>;</mi><msub><mi>v</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mn>50</mn></mrow></math></span>, and solve <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo stretchy="false">&#x00028;</mo><msub><mi>v</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> with a root finder. <strong>Shooting = IVP solver + root finder.</strong></p>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code># shooting method for the rocket BVP (d^2y/dt^2 = -g, y(0)=0, y(5)=50)
+F_rocket = lambda t, s: [s[1], -9.8]
+t_eval_r = np.linspace(0, 5, 100)
+
+def objective(v0):
+    val = float(np.squeeze(v0))
+    sol = solve_ivp(F_rocket, [0, 5], [0.0, val], t_eval=t_eval_r)
+    return sol.y[0][-1] - 50.0
+
+sol_under = solve_ivp(F_rocket, [0, 5], [0.0, 25.0], t_eval=t_eval_r)
+sol_over = solve_ivp(F_rocket, [0, 5], [0.0, 40.0], t_eval=t_eval_r)
+v0_opt, = fsolve(objective, 10.0)
+sol_opt = solve_ivp(F_rocket, [0, 5], [0.0, v0_opt], t_eval=t_eval_r)
+
+print(f&quot;Trial v0 = 25 m/s -&gt; y(5) = {sol_under.y[0][-1]:.3f} m (Undershoot)&quot;)
+print(f&quot;Trial v0 = 40 m/s -&gt; y(5) = {sol_over.y[0][-1]:.3f} m (Overshoot)&quot;)
+print(f&quot;fsolve optimal v0 = {v0_opt:.6f} m/s -&gt; y(5) = {sol_opt.y[0][-1]:.6f} m&quot;)
+
+plt.figure(figsize=(8.5, 4.8))
+plt.plot(sol_under.t, sol_under.y[0], &#x27;b--&#x27;, label=&#x27;Undershoot (v0 = 25 m/s)&#x27;)
+plt.plot(sol_over.t, sol_over.y[0], &#x27;g--&#x27;, label=&#x27;Overshoot (v0 = 40 m/s)&#x27;)
+plt.plot(sol_opt.t, sol_opt.y[0], &#x27;r-&#x27;, lw=2.5, label=f&#x27;Optimal (v0 = {v0_opt:.2f} m/s)&#x27;)
+plt.plot(5, 50, &#x27;ko&#x27;, markersize=8, label=&#x27;Target (5 s, 50 m)&#x27;)
+plt.xlabel(&#x27;time (s)&#x27;)
+plt.ylabel(&#x27;altitude (m)&#x27;)
+plt.title(&#x27;Shooting Method: Trial Guesses vs. Optimal Rocket Trajectory&#x27;)
+plt.legend(loc=&#x27;upper left&#x27;)
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="Output">Trial v0 = 25 m/s -&gt; y(5) = 2.500 m (Undershoot)
+Trial v0 = 40 m/s -&gt; y(5) = 77.500 m (Overshoot)
+fsolve optimal v0 = 34.500000 m/s -&gt; y(5) = 50.000000 m</pre></div>
+
+<figure><img src="./fig-8.png" width="725" height="455" alt="Shooting: v0 = 25 undershoots, v0 = 40 overshoots, and fsolve’s v0 = 34.5 hits the target (5 s, 50 m)" loading="lazy"></figure>
+
+<ul>
+<li>The state is <code>s = [y, v]</code> and <code>F_rocket</code> returns <code>[v, -9.8]</code>: reduction of order in action.</li>
+<li><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>5</mn><msub><mi>v</mi><mn>0</mn></msub><mo>&#x02212;</mo><mn>122.5</mn></mrow></math></span>: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>25</mn></mrow></math></span> gives 2.5 m and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>40</mn></mrow></math></span> gives 77.5 m, as printed. <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi></mrow></math></span> is a <strong>linear function</strong> of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub></mrow></math></span> with constant slope 5, so <code>fsolve</code> gets there from 10 in effectively one step. A secant through the two trial shots is exact as well: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>25</mn><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><mn>50</mn><mo>&#x02212;</mo><mn>2.5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x000D7;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><mn>15</mn></mrow><mrow><mn>75</mn></mrow></mfrac></mstyle><mo>&#x0003D;</mo><mn>34.5</mn></mrow></math></span>.</li>
+<li><code>fsolve</code> passes <code>objective</code> a length-1 array, so <code>float(np.squeeze(v0))</code> turns it into a scalar before <code>solve_ivp</code>. The comma in <code>v0_opt, = fsolve(...)</code> unpacks the one-element array.</li>
+<li>For nonlinear problems <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo stretchy="false">&#x00028;</mo><msub><mi>v</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> is no longer a straight line; it may have several roots, or the integration may blow up for some guesses. Scan the sign of <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi></mrow></math></span> first, then solve.</li>
+</ul>
+<h3>Code L: finite differences and the ghost point</h3>
+<p>On <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></math></span> nodes <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>&#x0003D;</mo><mi>i</mi><mi>h</mi></mrow></math></span> (<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>5</mn><mo>&#x0002F;</mo><mi>n</mi></mrow></math></span>), replace <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02033;</mi></msup></mrow></math></span> by a central difference; each interior node gives one linear equation:</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mrow><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><mn>2</mn><msub><mi>y</mi><mi>i</mi></msub><mo>&#x0002B;</mo><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><mspace width="1em" /><mi>&#x027FA;</mi><mspace width="1em" /><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><mn>2</mn><msub><mi>y</mi><mi>i</mi></msub><mo>&#x0002B;</mo><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002C;</mo><mspace width="2em" /><mi>i</mi><mo>&#x0003D;</mo><mn>1</mn><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><mi>n</mi><mo>&#x02212;</mo><mn>1</mn><mo>&#x0002E;</mo></mrow></math></div>
+<p>Add the two boundary rows <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mi>n</mi></msub><mo>&#x0003D;</mo><mn>50</mn></mrow></math></span> to get an <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x000D7;</mo><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> tridiagonal system <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi><mi mathvariant="bold">y</mi><mo>&#x0003D;</mo><mi mathvariant="bold">b</mi></mrow></math></span>.</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code># finite difference method &amp; ghost point derivative recovery
+n = 10
+h = 5.0 / n
+
+A_fdm = np.zeros((n + 1, n + 1))
+A_fdm[0, 0] = 1.0
+A_fdm[n, n] = 1.0
+for i in range(1, n):
+    A_fdm[i, i - 1] = 1.0
+    A_fdm[i, i] = -2.0
+    A_fdm[i, i + 1] = 1.0
+
+b_fdm = np.zeros(n + 1)
+b_fdm[1:-1] = -9.8 * h**2
+b_fdm[-1] = 50.0
+
+y_fdm = np.linalg.solve(A_fdm, b_fdm)
+t_fdm = np.linspace(0, 5, n + 1)
+
+# recover initial velocity y&#x27;(0) with O(h^2) accuracy via ghost point y_{-1}
+y_n1 = -9.8 * h**2 + 2 * y_fdm[0] - y_fdm[1]
+v0_fdm = (y_fdm[1] - y_n1) / (2 * h)
+
+print(f&quot;Ghost point y_-1 = {y_n1:.4f} m&quot;)
+print(f&quot;Recovered initial velocity y&#x27;(0) = {v0_fdm:.2f} m/s&quot;)
+
+t_dense = np.linspace(0, 5, 200)
+y_exact = 34.5 * t_dense - 4.9 * t_dense**2
+
+plt.figure(figsize=(8.5, 4.8))
+plt.plot(t_dense, y_exact, &#x27;k--&#x27;, lw=1.5, label=&#x27;Exact Analytical (34.5t - 4.9t²)&#x27;)
+plt.plot(t_fdm, y_fdm, &#x27;o-&#x27;, lw=2, markersize=6, label=f&#x27;FDM Solution (n = {n}, h = {h} s)&#x27;)
+plt.plot(5, 50, &#x27;ro&#x27;, markersize=8, label=&#x27;Target (5 s, 50 m)&#x27;)
+plt.xlabel(&#x27;time (s)&#x27;)
+plt.ylabel(&#x27;altitude (m)&#x27;)
+plt.title(f&quot;Finite Difference Solution (Recovered v0 = {v0_fdm:.1f} m/s)&quot;)
+plt.legend(loc=&#x27;upper left&#x27;)
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="Output">Ghost point y_-1 = -18.4750 m
+Recovered initial velocity y&#x27;(0) = 34.50 m/s</pre></div>
+
+<figure><img src="./fig-9.png" width="725" height="455" alt="With n = 10 the finite-difference nodes sit exactly on the parabola 34.5t − 4.9t²" loading="lazy"></figure>
+
+<ul>
+<li>Matrix assembly: rows 0 and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> have a single 1 on the diagonal (boundary conditions); interior rows are <code>[1, -2, 1]</code>. The right-hand side is <code>b[1:-1] = -9.8*h**2</code> and <code>b[-1] = 50</code>.</li>
+<li><strong>Why are only ten panels exact?</strong> The central difference’s leading error is <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>12</mn></mrow></mfrac></mstyle><msup><mi>y</mi><mi>&#x02057;</mi></msup></mrow></math></span>, and the true solution is quadratic, so <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02057;</mi></msup><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> and the truncation error vanishes. The nodes differ from <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>34.5</mn><mi>t</mi><mo>&#x02212;</mo><mn>4.9</mn><msup><mi>t</mi><mn>2</mn></msup></mrow></math></span> only by round-off. With a non-polynomial solution (such as Tutorial 9’s heat rod) the error shrinks like <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></math></span>.</li>
+<li><strong>The ghost point for the boundary derivative.</strong> FDM only gives <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math></span> at the nodes. A first-order forward difference gives <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msub><mi>y</mi><mn>1</mn></msub><mo>&#x02212;</mo><msub><mi>y</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mi>h</mi><mo>&#x0003D;</mo><mn>32.05</mn></mrow></math></span>, off by <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0003D;</mo><mn>2.45</mn></mrow></math></span>. Better: impose the ODE at boundary node 0 as well, introducing a ghost value <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub></mrow></math></span>:</li>
+</ul>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mrow><msub><mi>y</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><mn>2</mn><msub><mi>y</mi><mn>0</mn></msub><mo>&#x0002B;</mo><msub><mi>y</mi><mn>1</mn></msub></mrow><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><mspace width="0.278em" /><mo>&#x021D2;</mo><mspace width="0.278em" /><msub><mi>y</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002B;</mo><mn>2</mn><msub><mi>y</mi><mn>0</mn></msub><mo>&#x02212;</mo><msub><mi>y</mi><mn>1</mn></msub><mo>&#x0002C;</mo><mspace width="2em" /><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x02248;</mo><mfrac><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>&#x02212;</mo><msub><mi>y</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub></mrow><mrow><mn>2</mn><mi>h</mi></mrow></mfrac><mo>&#x0003D;</mo><mfrac><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>&#x02212;</mo><msub><mi>y</mi><mn>0</mn></msub></mrow><mrow><mi>h</mi></mrow></mfrac><mo>&#x0002B;</mo><mfrac><mrow><mi>g</mi><mi>h</mi></mrow><mrow><mn>2</mn></mrow></mfrac><mo>&#x0002E;</mo></mrow></math></div>
+<p>By hand: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>&#x0003D;</mo><mn>34.5</mn><mo>&#x000D7;</mo><mn>0.5</mn><mo>&#x02212;</mo><mn>4.9</mn><mo>&#x000D7;</mo><mn>0.25</mn><mo>&#x0003D;</mo><mn>16.025</mn></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2.45</mn><mo>&#x0002B;</mo><mn>0</mn><mo>&#x02212;</mo><mn>16.025</mn><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>18.475</mn></mrow></math></span>, and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mn>16.025</mn><mo>&#x0002B;</mo><mn>18.475</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>1</mn><mo>&#x0003D;</mo><mn>34.5</mn></mrow></math></span>, exactly as printed, with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span> accuracy.</p>
+<h3>Code M: a nonlinear BVP with <code>solve_bvp</code></h3>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02033;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>e</mi><mrow><mi>y</mi></mrow></msup></mrow></math></span> is nonlinear, so finite differences give a nonlinear system that <code>np.linalg.solve</code> cannot handle directly. <code>solve_bvp(fun, bc, x, y)</code> treats such problems with collocation plus Newton iteration:</p>
+<ul>
+<li><code>fun(x, y)</code>: <code>y</code> has shape <code>(n_states, m)</code>, one column per mesh point, and the function returns derivatives of the same shape, here <code>np.vstack((y[1], -np.exp(y[0])))</code>.</li>
+<li><code>bc(ya, yb)</code>: returns <strong>residuals</strong>, as many as there are states; <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> become <code>[ya[0], yb[0]]</code>.</li>
+<li>An initial mesh <code>x_mesh</code> and an initial guess <code>y_guess</code> of shape <code>(2, 5)</code>. The solver refines the mesh itself, and <code>res.sol(x)</code> is a continuous solution you can evaluate anywhere.</li>
+</ul>
+
+<div class="code"><pre tabindex="0" aria-label="Python example"><code># nonlinear BVP with scipy.integrate.solve_bvp (y&#x27;&#x27; = -exp(y), y(0)=0, y(1)=0)
+def fun_nl(x, y):
+    return np.vstack((y[1], -np.exp(y[0])))
+
+def bc_nl(ya, yb):
+    return np.array([ya[0], yb[0]])
+
+x_mesh = np.linspace(0, 1, 5)
+y_guess_nl = np.zeros((2, x_mesh.size))
+res_nl = solve_bvp(fun_nl, bc_nl, x_mesh, y_guess_nl)
+
+print(&quot;Success:&quot;, res_nl.success, &quot;|&quot;, res_nl.message)
+
+x_plot = np.linspace(0, 1, 100)
+y_plot = res_nl.sol(x_plot)
+
+plt.figure(figsize=(8, 4.5))
+plt.plot(x_plot, y_plot[0], &#x27;b-&#x27;, lw=2.5, label=&#x27;y(x)&#x27;)
+plt.xlabel(&#x27;x&#x27;)
+plt.ylabel(&#x27;State Values&#x27;)
+plt.title(&quot;Nonlinear BVP via solve_bvp: y&#x27;&#x27; = -exp(y), y(0) = 0, y(1) = 0&quot;)
+plt.legend()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="Output">Success: True | The algorithm converged to the desired accuracy.</pre></div>
+
+<figure><img src="./fig-10.png" width="700" height="432" alt="solve_bvp solution of the nonlinear BVP from a zero guess, peaking near 0.14" loading="lazy"></figure>
+
+<p>From an all-zero guess, <code>solve_bvp</code> converges to a solution with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>0.5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0.14054</mn></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0.5494</mn></mrow></math></span>. It is <strong>not the only solution</strong>; see the advanced example in the deep dive below: the same equation has a second solution peaking near 4.09, which a different initial guess finds.</p>
+
+<h2 id="self-test">Exam cheat sheet and self-test</h2>
+
+<div class="table-scroll"><table>
+<thead><tr><th>Method</th><th>Order / convergence</th><th>Needs or costs</th><th>Common trap</th></tr></thead>
+<tbody>
+<tr><td>Normal equations</td><td>—</td><td>model linear in parameters</td><td>explicit inverse squares the condition number; use <code>lstsq</code></td></tr>
+<tr><td>Log-transform fit</td><td>—</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003E;</mo><mn>0</mn></mrow></math></span></td><td>changes the error weighting</td></tr>
+<tr><td>Cubic spline</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>two boundary conditions</td><td>SciPy default is not-a-knot</td></tr>
+<tr><td>Bisection</td><td>linear, error halves per step</td><td>sign change on the bracket</td><td>only finds sign-changing roots</td></tr>
+<tr><td>Newton</td><td>quadratic</td><td>needs <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup></mrow></math></span> and a close guess</td><td>diverges when <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo>&#x02248;</mo><mn>0</mn></mrow></math></span></td></tr>
+<tr><td>Forward/backward difference</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>—</td><td>round-off swamps tiny <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span></td></tr>
+<tr><td>Central difference</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>points on both sides</td><td>output length <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>&#x02212;</mo><mn>2</mn></mrow></math></span></td></tr>
+<tr><td>Trapezoid / midpoint</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>midpoint needs the function</td><td><code>trapezoid(y, x)</code> order</td></tr>
+<tr><td>Simpson 1/3</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>odd number of points</td><td>weights 4 and 2 on odd/even indices</td></tr>
+<tr><td>Euler / RK4</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> / <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>first-order system form</td><td><code>arange</code> overshoots the end</td></tr>
+<tr><td>Shooting</td><td>set by the IVP solver</td><td>IVP + root finding</td><td>nonlinear: several roots or blow-up</td></tr>
+<tr><td>Finite-difference BVP</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>linear → one <code>solve</code></td><td>don’t forget the boundary rows</td></tr>
+</tbody></table></div>
+<ol>
+<li>Why do the log transform and <code>curve_fit</code> give different <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi></mrow></math></span> in this tutorial, and which is more trustworthy?
+<details><summary>Answer</summary><p>They minimise different errors. The log fit is equivalent to weighting by <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002F;</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></math></span>, while the noise is a constant added to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math></span>; the small-<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math></span> points on the left are the noisiest in log space and drag the slope down. <code>curve_fit</code> matches the noise model and is more trustworthy: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi><mo>&#x0003D;</mo><mn>0.2830</mn><mi>&#x000B1;</mi><mn>0.0046</mn></mrow></math></span>, consistent with the true 0.28.</p></details></li>
+<li>For the same three points <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002C;</mo><mn>3</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x0002C;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>, what does <code>CubicSpline</code> with its default boundary condition give at <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>1.5</mn></mrow></math></span>?
+<details><summary>Answer</summary><p>The default is not-a-knot. With three points it collapses to the parabola through them, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>1.5</mn><msup><mi>x</mi><mn>2</mn></msup><mo>&#x0002B;</mo><mn>3.5</mn><mi>x</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></math></span>, and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo stretchy="false">&#x00028;</mo><mn>1.5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>2.875</mn></mrow></math></span> (checked with SciPy).</p></details></li>
+<li>How many bisection steps on <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>0</mn><mo>&#x0002C;</mo><mn>2</mn><mo stretchy="false">]</mo></mrow></math></span> with tolerance <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>8</mn></mrow></msup></mrow></math></span>, using this tutorial’s stopping rule?
+<details><summary>Answer</summary><p>We need <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo>&#x0002F;</mo><msup><mn>2</mn><mi>k</mi></msup><mo>&#x0003C;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>8</mn></mrow></msup></mrow></math></span>, i.e. <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mi>k</mi></msup><mo>&#x0003E;</mo><mn>2</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mn>8</mn></msup></mrow></math></span>. <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mrow><mn>27</mn></mrow></msup><mo>&#x02248;</mo><mn>1.34</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mn>8</mn></msup></mrow></math></span> falls short and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mrow><mn>28</mn></mrow></msup><mo>&#x02248;</mo><mn>2.68</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mn>8</mn></msup></mrow></math></span> suffices, so 28 steps.</p></details></li>
+<li>Change the differentiation step to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>0.05</mn></mrow></math></span>. Predict the maximum forward and central errors.
+<details><summary>Answer</summary><p>Forward <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0003D;</mo><mn>0.025</mn></mrow></math></span>, central <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002F;</mo><mn>6</mn><mo>&#x02248;</mo><mn>4.17</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>4</mn></mrow></msup></mrow></math></span>. Measured: 0.024995 and 0.000417.</p></details></li>
+<li>What is the error of Simpson’s rule with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0003D;</mo><mn>21</mn></mrow></math></span> points on <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mo>&#x0222B;</mo><mn>0</mn><mi>&#x003C0;</mi></msubsup><mi>sin</mi><mi>x</mi><mspace width="0.167em" /><mi>d</mi><mi>x</mi></mrow></math></span>?
+<details><summary>Answer</summary><p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mi>&#x003C0;</mi><mo>&#x0002F;</mo><mn>20</mn></mrow></math></span>, so <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi><mo>&#x02212;</mo><mi>I</mi><mo>&#x02248;</mo><msup><mi>h</mi><mn>4</mn></msup><mo>&#x0002F;</mo><mn>90</mn><mo>&#x0003D;</mo><mn>6.76</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>6</mn></mrow></msup></mrow></math></span>; measured <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>6.78</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>6</mn></mrow></msup></mrow></math></span>. Halving the step shrinks the error about 16-fold (0.000110 → 0.0000068).</p></details></li>
+<li>If the rocket must be back on the ground at <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi><mo>&#x0003D;</mo><mn>5</mn></mrow></math></span> (<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>), what is the launch speed, and how many shooting iterations are needed?
+<details><summary>Answer</summary><p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>5</mn><msub><mi>v</mi><mn>0</mn></msub><mo>&#x02212;</mo><mn>122.5</mn><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>, so <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>24.5</mn></mrow></math></span> m/s. <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo stretchy="false">&#x00028;</mo><msub><mi>v</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> is linear, so one secant or Newton step is exact.</p></details></li>
+<li>Why can’t the nonlinear problem in Code M be solved with <code>np.linalg.solve</code> as in Code L?
+<details><summary>Answer</summary><p>After discretisation each equation contains <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>e</mi><mrow><msub><mi>y</mi><mi>i</mi></msub></mrow></msup></mrow></math></span>, a nonlinear system in the <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mi>i</mi></msub></mrow></math></span> that cannot be written as <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi><mi mathvariant="bold">y</mi><mo>&#x0003D;</mo><mi mathvariant="bold">b</mi></mrow></math></span>. Solve it with <code>scipy.optimize.root</code> (a Newton-type iteration) or use <code>solve_bvp</code>.</p></details></li>
+</ol>
+
+      <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="Deep dive and study guide">
+<h2 class="dd-title">Deep dive and study guide<span>Tutorial 11 · Second-half review</span></h2>
+
+<h3>1 · One thread: turning continuous problems into finitely many numbers</h3>
+<p>Every second-half method does the same thing: a computer can only hold finitely many numbers, so continuous objects (functions, derivatives, integrals, differential equations) are replaced by values on a grid, and then we ask how large the replacement error is and how it shrinks with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span>. The Taylor expansion runs through all of the error analysis: the order of a difference formula, of a quadrature rule, of Euler and RK4, of FDM, all come from the first term of the expansion that does not cancel. If you can derive that term, you can predict the output without running the code, and that is how every number on this page was checked.</p>
+<aside class="dd-box dd-interp"><strong>In plain words</strong><div>Replacing a curve by many short segments is like drawing a circle in pixels. Smaller pixels look rounder, but the gain follows a rule: halve the pixel and a first-order method halves its error, a second-order method quarters it, a fourth-order method cuts it sixteen-fold. That ratio is the favourite exam question.</div></aside>
+<h3>Worked examples</h3>
+<div class="dd-example l1"><div class="dd-tag">Example · Basic</div><h4>A three-point least-squares line by hand</h4><div class="dd-q">Fit <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mi>m</mi><mi>x</mi><mo>&#x0002B;</mo><mi>b</mi></mrow></math></span> to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002C;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x0002C;</mo><mn>4</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>.</div><div class="dd-steps"><strong>Steps</strong><ol><li><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0003D;</mo><mn>3</mn></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02211;</mo><mi>x</mi><mo>&#x0003D;</mo><mn>3</mn></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02211;</mo><mi>y</mi><mo>&#x0003D;</mo><mn>7</mn></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02211;</mo><mi>x</mi><mi>y</mi><mo>&#x0003D;</mo><mn>0</mn><mo>&#x0002B;</mo><mn>2</mn><mo>&#x0002B;</mo><mn>8</mn><mo>&#x0003D;</mo><mn>10</mn></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02211;</mo><msup><mi>x</mi><mn>2</mn></msup><mo>&#x0003D;</mo><mn>5</mn></mrow></math></span>.</li><li><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi><mo>&#x0003D;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mn>3</mn><mo>&#x000B7;</mo><mn>10</mn><mo>&#x02212;</mo><mn>3</mn><mo>&#x000B7;</mo><mn>7</mn></mrow><mrow><mn>3</mn><mo>&#x000B7;</mo><mn>5</mn><mo>&#x02212;</mo><msup><mn>3</mn><mn>2</mn></msup></mrow></mfrac></mstyle><mo>&#x0003D;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mn>9</mn></mrow><mrow><mn>6</mn></mrow></mfrac></mstyle><mo>&#x0003D;</mo><mn>1.5</mn></mrow></math></span>.</li><li><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>b</mi><mo>&#x0003D;</mo><mover><mi>y</mi><mo stretchy="true">&#x000AF;</mo></mover><mo>&#x02212;</mo><mi>m</mi><mover><mi>x</mi><mo stretchy="true">&#x000AF;</mo></mover><mo>&#x0003D;</mo><mn>7</mn><mo>&#x0002F;</mo><mn>3</mn><mo>&#x02212;</mo><mn>1.5</mn><mo>&#x0003D;</mo><mn>0.8333</mn></mrow></math></span>.</li><li>Check: residuals <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x02212;</mo><mn>0.833</mn><mo>&#x0003D;</mo><mn>0.167</mn></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo>&#x02212;</mo><mn>2.333</mn><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>0.333</mn></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4</mn><mo>&#x02212;</mo><mn>3.833</mn><mo>&#x0003D;</mo><mn>0.167</mn></mrow></math></span> sum to 0 (always true with an intercept), and their dot product with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> is <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0</mn><mo>&#x02212;</mo><mn>0.333</mn><mo>&#x0002B;</mo><mn>0.333</mn><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>, which is <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>A</mi><mi>T</mi></msup><mi mathvariant="bold">e</mi><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>.</li></ol></div><div class="dd-a"><strong>Result</strong> <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mn>1.5</mn><mi>x</mi><mo>&#x0002B;</mo><mn>0.8333</mn></mrow></math></span> (matches <code>np.polyfit</code>).</div></div>
+<div class="dd-example l2"><div class="dd-tag">Example · Intermediate</div><h4>Richardson extrapolation: upgrading the trapezoid to Simpson</h4><div class="dd-q">Trapezoid values for <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mo>&#x0222B;</mo><mn>0</mn><mi>&#x003C0;</mi></msubsup><mi>sin</mi><mi>x</mi><mspace width="0.167em" /><mi>d</mi><mi>x</mi></mrow></math></span>: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>1.98352354</mn></mrow></math></span> with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0003D;</mo><mn>11</mn></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>1.99588597</mn></mrow></math></span> with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0003D;</mo><mn>21</mn></mrow></math></span>. Without any new function values, how do you get a better estimate?</div><div class="dd-steps"><strong>Steps</strong><ol><li>The trapezoid error leads with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></math></span>: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>I</mi><mo>&#x0002B;</mo><mi>c</mi><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002B;</mo><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>I</mi><mo>&#x0002B;</mo><mi>c</mi><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002F;</mo><mn>4</mn><mo>&#x0002B;</mo><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>.</li><li>Eliminate <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi></mrow></math></span>: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>I</mi><mo>&#x02248;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mn>4</mn><mi>T</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>T</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow><mrow><mn>3</mn></mrow></mfrac></mstyle></mrow></math></span>.</li><li>Substitute: <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>4</mn><mo>&#x000D7;</mo><mn>1.99588597</mn><mo>&#x02212;</mo><mn>1.98352354</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>3</mn><mo>&#x0003D;</mo><mn>2.0000068</mn></mrow></math></span>.</li><li>The error drops from <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4.1</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>3</mn></mrow></msup></mrow></math></span> to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>6.8</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>6</mn></mrow></msup></mrow></math></span>. The value equals Simpson with <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0003D;</mo><mn>21</mn></mrow></math></span> exactly: Simpson’s rule is one Richardson step applied to the trapezoid.</li></ol></div><div class="dd-a"><strong>Result</strong> 2.0000068. Knowing the order of the error lets you combine two coarse results into a higher-order one.</div></div>
+<div class="dd-example l3"><div class="dd-tag">Example · Advanced</div><h4>Two solutions of the same nonlinear BVP</h4><div class="dd-q">Does <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02033;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>e</mi><mi>y</mi></msup></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> from Code M have only one solution? How can code confirm it?</div><div class="dd-steps"><strong>Steps</strong><ol><li>By symmetry try <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2</mn><mi>ln</mi><mspace width="negativethinmathspace" /><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><mi>cosh</mi><mspace width="negativethinmathspace" /><mo minsize="1.2em" maxsize="1.2em">(</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mo stretchy="false">&#x00029;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>&#x003B8;</mi><mn>2</mn></mfrac></mstyle><mo minsize="1.2em" maxsize="1.2em">)</mo><mo>&#x0002F;</mo><mi>cosh</mi><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>&#x003B8;</mi><mn>4</mn></mfrac></mstyle><mo stretchy="true" fence="true" form="postfix">]</mo></mrow></mrow></math></span>; substituting gives <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B8;</mi><mo>&#x0003D;</mo><msqrt><mn>2</mn></msqrt><mi>cosh</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003B8;</mi><mo>&#x0002F;</mo><mn>4</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>.</li><li>That transcendental equation has <strong>two</strong> positive roots: <code>brentq</code> on <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>0.1</mn><mo>&#x0002C;</mo><mn>3</mn><mo stretchy="false">]</mo></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>5</mn><mo>&#x0002C;</mo><mn>20</mn><mo stretchy="false">]</mo></mrow></math></span> gives <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mn>1</mn></msub><mo>&#x0003D;</mo><mn>1.5172</mn></mrow></math></span> and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mn>2</mn></msub><mo>&#x0003D;</mo><mn>10.9387</mn></mrow></math></span>.</li><li>The peaks are <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>0.5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>2</mn><mi>ln</mi><mi>cosh</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003B8;</mi><mo>&#x0002F;</mo><mn>4</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>: 0.14054 and 4.09147.</li><li>Code check: guess <code>y = 0</code> → lower branch 0.14054; guess <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mn>4</mn><mi>sin</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003C0;</mi><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mn>4</mn><mi>&#x003C0;</mi><mi>cos</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003C0;</mi><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> on 41 mesh points → upper branch 4.09147. Both satisfy the equation and the boundary conditions.</li></ol></div><div class="dd-a"><strong>Result</strong> Two solutions. A nonlinear BVP can have several solutions, and <strong>the initial guess decides which one you get</strong>; the linear rocket problem has no such issue.</div></div>
+<figure><img src="./bratu-two-branches.png" width="800" height="340" alt="Two solutions of y'' = -e^y with y(0) = y(1) = 0: a lower branch peaking at 0.14 and an upper branch peaking at 4.09"></figure>
+<div class="dd-guide"><h3>Study guide</h3><h4>Likely exam questions</h4><ul><li>Write a design matrix and derive the normal equations; explain what a log transform changes.</li><li>Compute linear interpolation, a three-point natural spline and a divided-difference table by hand.</li><li>Count bisection steps for a given tolerance; tabulate Newton iterates and show quadratic convergence.</li><li>Derive difference formulas and their orders from Taylor series; predict error sizes from the leading term.</li><li>Write Simpson’s rule with slices; explain why it needs an odd number of points.</li><li>Reduce a higher-order ODE to first order; do one Euler or RK4 step by hand.</li><li>Write the shooting residual; assemble the finite-difference matrix and use a ghost point.</li></ul>
+<h4>Common mistakes</h4><ul><li>Design-matrix column order not matching parameter order; mixing shapes <code>(m,1)</code> and <code>(m,)</code>.</li><li>Assuming <code>CubicSpline</code> defaults to the natural spline.</li><li>Not checking <code>ier</code> although <code>fsolve</code> returns a number even on failure.</li><li>Difference arrays whose length doesn’t match <code>x</code>; choosing <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span> far too small.</li><li>Writing <code>trapezoid(x, y)</code>; using Simpson with an even number of points.</li><li><code>np.arange</code> stepping past the end; a one-dimensional state array for a system.</li><li>Forgetting that <code>bc</code> in <code>solve_bvp</code> returns residuals, not the boundary values themselves.</li></ul>
+<h4>How to revise</h4><ul><li>Hide the outputs, predict what each cell prints, then run and compare; every number on this page can be predicted that way.</li><li>For each topic, derive one error order from a Taylor expansion on your own.</li><li>Halve <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span> and rerun; check whether the error ratio is 2, 4 or 16.</li></ul>
+<h4>Links to other chapters</h4><ul><li>C16 → Tutorial 6 / PS2; C17, C19–C21 → Tutorial 7 / PS3–PS4; C22 → Tutorial 8; C23 → Tutorial 9.</li><li>RK4 is Simpson when <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi></mrow></math></span> ignores <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math></span> (C21 ↔ C22); shooting = C22’s IVP + C19’s root finding; FDM = C20’s central differences + linear algebra.</li><li>Round-off and the optimal step size go back to C9’s floating-point representation.</li></ul>
+</div>
+
+</section>
+<!-- deep-dive:end -->
+<footer class="source">
+        <p>Course export kept unchanged as <code>tut-11.html</code>. The notebook was rebuilt from that HTML with identical code and outputs; every output was re-run and checked under Python 3.13 + SciPy 1.18.</p>
+        <p><a href="../../tutorials/tutorial-9-ode-boundary-value-problems/index.html">Tutorial 9 · BVP lab</a> · <a href="../../review/term-test-2-crib-sheet/index.html">Term Test 2 Crib Sheet</a> · <a href="../../index.html#group-tutorials">Library · Tutorials</a></p>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

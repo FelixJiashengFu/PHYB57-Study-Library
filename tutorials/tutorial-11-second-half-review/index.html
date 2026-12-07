@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="把 C16–C23 的七个数值主题串成一条线：最小二乘、插值、求根、数值微分、数值积分、初值问题、边值问题。逐格讲解原版 Notebook，并用手算或误差公式核对每一个输出数字。">
+  <title>PHYB57 Tutorial 11 · 后半学期总复习</title>
+  <link rel="icon" type="image/png" href="../../assets/favicon.png">
+  <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
+  <link rel="alternate" hreflang="en" href="./en.html">
+  <style>
+    details { margin: .4rem 0 .9rem; padding: .55rem .8rem; border: 1px solid var(--line); border-radius: .6rem; }
+    details summary { cursor: pointer; font-weight: 600; }
+    .actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到讲解</a>
+  <header class="hero">
+    <div class="wrap">
+      <nav class="breadcrumbs" aria-label="站点导航">
+        <a href="../../index.html#group-tutorials">专题库 · 习题课</a>
+        <a href="../../course-info/fall-2026/index.html">F2026 课程导览</a>
+        <a href="./en.html" hreflang="en">English version</a>
+      </nav>
+      <p class="eyebrow">PHYB57 · Tutorial 11 · 最后一节习题课</p>
+      <h1>后半学期总复习：从拟合到边值问题</h1>
+      <p class="lede">把 C16–C23 的七个数值主题串成一条线：最小二乘、插值、求根、数值微分、数值积分、初值问题、边值问题。逐格讲解原版 Notebook，并用手算或误差公式核对每一个输出数字。</p>
+      <div class="actions"><a class="download" href="./tut-11.ipynb" download>下载 Jupyter Notebook</a><a class="download" href="./tut-11.html">原版 Tutorial 11（HTML）</a></div>
+    </div>
+  </header>
+  <main class="wrap reading" id="reading">
+    <nav class="toc" aria-label="本页章节">
+      <p>本页章节</p>
+      <ol><li><a href="#overview">本节定位：一张地图看完后半学期</a></li><li><a href="#least-squares">1 · 最小二乘回归</a></li><li><a href="#interpolation">2 · 插值</a></li><li><a href="#root-finding">3 · 求根</a></li><li><a href="#differentiation">4 · 数值微分</a></li><li><a href="#integration">5 · 数值积分</a></li><li><a href="#ivp">6 · 常微分方程初值问题</a></li><li><a href="#bvp">7 · 常微分方程边值问题</a></li><li><a href="#self-test">考前速查与自测</a></li><li><a href="#deep-dive">深度讲解与学习指导</a></li></ol>
+    </nav>
+    <article aria-label="后半学期总复习：从拟合到边值问题">
+<h2 id="overview">本节定位：一张地图看完后半学期</h2>
+
+<p>Tutorial 11 是 PHYB57 的最后一节习题课。它不引入新方法，而是把后半学期的工具按「数据 → 方程 → 微积分 → 微分方程」的顺序复习一遍：先从带噪声的数据里提取模型（拟合、插值），再解代数方程（求根），再对离散数据做导数和积分，最后把前面所有工具组合起来解 ODE 的初值问题和边值问题。后面的方法会反复调用前面的方法——打靶法就是「IVP 求解器 + 求根」，有限差分法就是「数值微分 + 线性方程组」。</p>
+<div class="table-scroll"><table>
+<thead><tr><th>主题</th><th>讲义</th><th>往期练习</th><th>核心 API</th><th>精度 / 收敛</th></tr></thead>
+<tbody>
+<tr><td>最小二乘回归</td><td><a href="../../lectures/chapter-16-least-squares-regression/practice.html">C16</a></td><td>Tutorial 6 · PS2</td><td><code>np.linalg.lstsq</code>, <code>curve_fit</code></td><td>—</td></tr>
+<tr><td>插值</td><td><a href="../../lectures/chapter-17-interpolation/practice.html">C17</a></td><td>Tutorial 7 · PS3</td><td><code>interp1d</code>, <code>CubicSpline</code></td><td>线性 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>，三次样条 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td></tr>
+<tr><td>求根</td><td><a href="../../lectures/chapter-19-root-finding/practice.html">C19</a></td><td>Tutorial 7 · PS3</td><td><code>fsolve</code></td><td>二分法线性，Newton 二次</td></tr>
+<tr><td>数值微分</td><td><a href="../../lectures/chapter-20-numerical-differentiation/practice.html">C20</a></td><td>Tutorial 7 · PS3</td><td><code>np.diff</code>、切片</td><td>前/后向 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>，中心 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td></tr>
+<tr><td>数值积分</td><td><a href="../../lectures/chapter-21-numerical-integration/practice.html">C21</a></td><td>Tutorial 7 · PS4</td><td><code>trapezoid</code>, <code>quad</code></td><td>梯形 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>，Simpson <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td></tr>
+<tr><td>初值问题 IVP</td><td><a href="../../lectures/chapter-22-ode-initial-value-problems/index.html">C22</a></td><td>Tutorial 8 · PS4</td><td><code>solve_ivp</code></td><td>Euler <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>，RK4 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td></tr>
+<tr><td>边值问题 BVP</td><td><a href="../../lectures/chapter-23-ode-boundary-value-problems/index.html">C23</a></td><td>Tutorial 9</td><td><code>solve_bvp</code>, <code>np.linalg.solve</code></td><td>中心差分 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td></tr>
+</tbody></table></div>
+<p>第一个代码格只做导入。注意 <code>scipy.integrate</code> 一次导入了六个函数：<code>trapezoid</code>、<code>cumulative_trapezoid</code>、<code>quad</code>（积分）和 <code>solve_ivp</code>、<code>solve_bvp</code>（微分方程）。考试时如果忘了某个函数在哪个子模块，记住「积分和 ODE 都在 <code>scipy.integrate</code>，拟合和求根都在 <code>scipy.optimize</code>，插值在 <code>scipy.interpolate</code>」。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code>import numpy as np
+import matplotlib.pyplot as plt
+from scipy import optimize
+from scipy.interpolate import interp1d, CubicSpline
+from scipy.optimize import fsolve
+from scipy.integrate import trapezoid, cumulative_trapezoid, quad, solve_ivp, solve_bvp</code></pre></div>
+
+<h2 id="least-squares">1 · 最小二乘回归</h2>
+
+<h3>原理：让残差平方和最小</h3>
+<p>给定 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi></mrow></math></span> 个带误差的测量点 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&#x0002C;</mo><msub><mi>y</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span>，模型预测 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>y</mi><mo>&#x0005E;</mo></mover><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。第 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>i</mi></mrow></math></span> 个点的残差和总误差是</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>e</mi><mi>i</mi></msub><mo>&#x0003D;</mo><msub><mi>y</mi><mi>i</mi></msub><mo>&#x02212;</mo><mover accent="true"><mrow><mi>y</mi></mrow><mo>&#x0005E;</mo></mover><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="2em" /><mi>E</mi><mo>&#x0003D;</mo><munderover><mo>&#x02211;</mo><mrow><mi>i</mi><mo>&#x0003D;</mo><mn>1</mn></mrow><mrow><mi>m</mi></mrow></munderover><msubsup><mi>e</mi><mi>i</mi><mn>2</mn></msubsup><mo>&#x0003D;</mo><mo fence="false" stretchy="false">&#x02016;</mo><mi>Y</mi><mo>&#x02212;</mo><mi>A</mi><mi>&#x003B2;</mi><msubsup><mo fence="false" stretchy="false">&#x02016;</mo><mn>2</mn><mn>2</mn></msubsup><mo>&#x0002E;</mo></mrow></math></div>
+<p>模型写成基函数的线性组合 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>y</mi><mo>&#x0005E;</mo></mover><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mo>&#x02211;</mo><mi>j</mi></msub><msub><mi>&#x003B1;</mi><mi>j</mi></msub><msub><mi>f</mi><mi>j</mi></msub><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。这里的「线性」指<strong>对未知参数 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B1;</mi><mi>j</mi></msub></mrow></math></span> 线性</strong>：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>y</mi><mo>&#x0005E;</mo></mover><mo>&#x0003D;</mo><msub><mi>&#x003B1;</mi><mn>1</mn></msub><msup><mi>x</mi><mn>2</mn></msup><mo>&#x0002B;</mo><msub><mi>&#x003B1;</mi><mn>2</mn></msub><mi>sin</mi><mi>x</mi></mrow></math></span> 是线性模型，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>y</mi><mo>&#x0005E;</mo></mover><mo>&#x0003D;</mo><mi>&#x003B1;</mi><msup><mi>e</mi><mrow><mi>&#x003B2;</mi><mi>x</mi></mrow></msup></mrow></math></span> 不是。设计矩阵 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>&#x0003D;</mo><msub><mi>f</mi><mi>j</mi></msub><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> 的每一列是一个基函数在所有数据点上的取值。</p>
+<p><strong>推导正规方程。</strong>展开 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>E</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003B2;</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>Y</mi><mi>T</mi></msup><mi>Y</mi><mo>&#x02212;</mo><mn>2</mn><msup><mi>&#x003B2;</mi><mi>T</mi></msup><msup><mi>A</mi><mi>T</mi></msup><mi>Y</mi><mo>&#x0002B;</mo><msup><mi>&#x003B2;</mi><mi>T</mi></msup><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><mi>&#x003B2;</mi></mrow></math></span>，对 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi></mrow></math></span> 求梯度并令其为零：</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mo>&#x02207;</mo><mi>&#x003B2;</mi></msub><mi>E</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2</mn><msup><mi>A</mi><mi>T</mi></msup><mi>Y</mi><mo>&#x0002B;</mo><mn>2</mn><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><mi>&#x003B2;</mi><mo>&#x0003D;</mo><mn>0</mn><mspace width="1em" /><mi>&#x027F9;</mi><mspace width="1em" /><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><mi>&#x003B2;</mi><mo>&#x0003D;</mo><msup><mi>A</mi><mi>T</mi></msup><mi>Y</mi><mo>&#x0002E;</mo></mrow></math></div>
+<p>几何意义：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi><mi>&#x003B2;</mi></mrow></math></span> 只能落在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi></mrow></math></span> 的列空间里，最优的 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi><mover accent="true"><mi>&#x003B2;</mi><mo>&#x0005E;</mo></mover></mrow></math></span> 是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>Y</mi></mrow></math></span> 在这个子空间上的正交投影，所以残差垂直于每一列，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>A</mi><mi>T</mi></msup><mo stretchy="false">&#x00028;</mo><mi>Y</mi><mo>&#x02212;</mo><mi>A</mi><mover accent="true"><mi>&#x003B2;</mi><mo>&#x0005E;</mo></mover><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>。对直线 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mi>m</mi><mi>x</mi><mo>&#x0002B;</mo><mi>b</mi></mrow></math></span>（<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>n</mi><mrow><mtext>pts</mtext></mrow></msub></mrow></math></span> 个点），解出来就是熟悉的公式</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>m</mi><mo>&#x0003D;</mo><mfrac><mrow><msub><mi>n</mi><mrow><mtext>pts</mtext></mrow></msub><mo>&#x02211;</mo><msub><mi>x</mi><mi>i</mi></msub><msub><mi>y</mi><mi>i</mi></msub><mo>&#x02212;</mo><mo>&#x02211;</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&#x02211;</mo><msub><mi>y</mi><mi>i</mi></msub></mrow><mrow><msub><mi>n</mi><mrow><mtext>pts</mtext></mrow></msub><mo>&#x02211;</mo><msubsup><mi>x</mi><mi>i</mi><mn>2</mn></msubsup><mo>&#x02212;</mo><msup><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mo>&#x02211;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mn>2</mn></msup></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><mi>b</mi><mo>&#x0003D;</mo><mover><mi>y</mi><mo stretchy="true">&#x000AF;</mo></mover><mo>&#x02212;</mo><mi>m</mi><mover><mi>x</mi><mo stretchy="true">&#x000AF;</mo></mover><mo>&#x0002E;</mo></mrow></math></div>
+<p><strong>数值上的提醒。</strong><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><msup><mo stretchy="false">&#x00029;</mo><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msup></mrow></math></span> 写在纸上很漂亮，但条件数满足 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003BA;</mi><mo stretchy="false">&#x00028;</mo><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>&#x003BA;</mi><mo stretchy="false">&#x00028;</mo><mi>A</mi><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></math></span>：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi></mrow></math></span> 稍微病态，显式求逆就会丢掉一半有效数字。<code>np.linalg.lstsq</code> 用 SVD 直接解，不形成 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi></mrow></math></span>，是实际计算的首选。</p>
+<h3>代码 A：Hooke 定律的三种解法</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code># linear least squares (Hooke&#x27;s Law: F = k * x + noise)
+np.random.seed(42)
+x_disp = np.linspace(0.1, 3.0, 30)                  # displacement from rest in cm
+k_true = 100.0                                      # true stiffness = 100 N/cm
+F_meas = k_true * x_disp + np.random.normal(0, 15.0, len(x_disp))
+
+# assemble design matrix A (m x 2) and column vector Y (m x 1)
+A = np.vstack([x_disp, np.ones(len(x_disp))]).T
+Y = F_meas[:, np.newaxis]
+
+# method 1: direct normal equations beta = (A^T A)^(-1) A^T Y
+beta_direct = np.dot(np.linalg.inv(np.dot(A.T, A)), np.dot(A.T, Y))
+
+# method 2: numpy.linalg.lstsq
+beta_lstsq = np.linalg.lstsq(A, Y, rcond=None)[0]
+
+# method 3: scipy.optimize.curve_fit
+def linear_func(x, a, b):
+    return a * x + b
+
+beta_scipy = optimize.curve_fit(linear_func, xdata=x_disp, ydata=F_meas)[0]
+
+print(f&quot;Direct Normal Equations: slope = {beta_direct[0, 0]:.4f} N/cm, intercept = {beta_direct[1, 0]:.4f} N&quot;)
+print(f&quot;np.linalg.lstsq:         slope = {beta_lstsq[0, 0]:.4f} N/cm, intercept = {beta_lstsq[1, 0]:.4f} N&quot;)
+print(f&quot;scipy.optimize.curve_fit:slope = {beta_scipy[0]:.4f} N/cm, intercept = {beta_scipy[1]:.4f} N&quot;)
+
+plt.figure(figsize=(8, 4.8))
+plt.scatter(x_disp, F_meas, label=&#x27;Measured Data&#x27;)
+plt.plot(x_disp, beta_direct[0, 0] * x_disp + beta_direct[1, 0], &#x27;r-&#x27;, linewidth=2,
+         label=f&#x27;Best Fit Line&#x27;)
+plt.title(&quot;Linear Least Squares Fit (Hooke&#x27;s Law)&quot;, fontsize=12)
+plt.xlabel(&#x27;Displacement $x$ [cm]&#x27;)
+plt.ylabel(&#x27;Force $F$ [N]&#x27;)
+plt.legend(loc=&#x27;upper left&#x27;)
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Direct Normal Equations: slope = 94.7290 N/cm, intercept = 5.3478 N
+np.linalg.lstsq:         slope = 94.7290 N/cm, intercept = 5.3478 N
+scipy.optimize.curve_fit:slope = 94.7290 N/cm, intercept = 5.3478 N</pre></div>
+
+<figure><img src="./fig-1.png" width="697" height="459" alt="30 个带噪声的力–位移测量点与最佳拟合直线" loading="lazy"></figure>
+
+<h3>逐行解读</h3>
+<ol>
+<li><code>np.random.seed(42)</code> 固定随机数种子，所以每次运行得到同样的噪声，结果可复现。</li>
+<li><code>F_meas = k_true * x_disp + np.random.normal(0, 15.0, ...)</code>：真实直线（斜率 100 N/cm、截距 0）加上标准差 15 N 的高斯噪声。</li>
+<li><code>A = np.vstack([x_disp, np.ones(...)]).T</code>：先把两行堆起来（2×30），再转置成 30×2。<strong>列的顺序决定参数的顺序</strong>：第 0 列是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span>，所以 <code>beta[0]</code> 是斜率；第 1 列是 1，所以 <code>beta[1]</code> 是截距。</li>
+<li><code>Y = F_meas[:, np.newaxis]</code> 把长度 30 的一维数组变成 30×1 列向量。于是 <code>beta_direct</code> 和 <code>beta_lstsq</code> 都是 2×1，取值要写 <code>[0, 0]</code>；而 <code>curve_fit</code> 返回一维数组，写 <code>[0]</code>。</li>
+<li>方法 1 直接按公式 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><msup><mo stretchy="false">&#x00029;</mo><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msup><msup><mi>A</mi><mi>T</mi></msup><mi>Y</mi></mrow></math></span> 计算；方法 2 <code>lstsq</code> 返回四元组（解、残差平方和、秩、奇异值），<code>[0]</code> 取解；方法 3 <code>curve_fit</code> 是通用的非线性最小二乘接口，对线性模型同样适用，返回 <code>(popt, pcov)</code>。</li>
+</ol>
+<h3>结果解读</h3>
+<p>三种方法在四位小数上完全一致：它们解的是同一个凸优化问题，最小值唯一。斜率 94.73 N/cm 而不是 100，并不说明代码有错——30 个点、噪声 15 N 本来就有抽样误差。本页补充计算：残差方差估计 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mover accent="true"><mi>&#x003C3;</mi><mo>&#x0005E;</mo></mover><mn>2</mn></msup><mo>&#x0003D;</mo><mtext>SSR</mtext><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mi>m</mi><mo>&#x02212;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>，协方差 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mover accent="true"><mi>&#x003C3;</mi><mo>&#x0005E;</mo></mover><mn>2</mn></msup><mo stretchy="false">&#x00028;</mo><msup><mi>A</mi><mi>T</mi></msup><mi>A</mi><msup><mo stretchy="false">&#x00029;</mo><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msup></mrow></math></span>，得到斜率标准误 2.72 N/cm、截距标准误 4.83 N，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>R</mi><mn>2</mn></msup><mo>&#x0003D;</mo><mn>0.977</mn></mrow></math></span>。真值 100 偏离估计值约 1.9 个标准误，截距 5.35 与 0 相容（约 1.1 个标准误）。<strong>报告拟合结果时，带上不确定度才能判断「差 5%」是否值得担心。</strong></p>
+<h3>代码 B：指数模型——对数变换还是直接拟合</h3>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mi>&#x003B1;</mi><msup><mi>e</mi><mrow><mi>&#x003B2;</mi><mi>x</mi></mrow></msup></mrow></math></span> 对 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi></mrow></math></span> 不是线性的。取对数得 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ln</mi><mi>y</mi><mo>&#x0003D;</mo><mi>ln</mi><mi>&#x003B1;</mi><mo>&#x0002B;</mo><mi>&#x003B2;</mi><mi>x</mi></mrow></math></span>，对 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>ln</mi><mi>&#x003B1;</mi><mo>&#x0002C;</mo><mi>&#x003B2;</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 线性，就能用线性最小二乘；拟合后用 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><msup><mi>e</mi><mrow><mi>c</mi></mrow></msup></mrow></math></span> 还原。幂律 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mi>b</mi><msup><mi>x</mi><mi>m</mi></msup></mrow></math></span> 同理取双对数：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>ln</mi><mi>y</mi><mo>&#x0003D;</mo><mi>m</mi><mi>ln</mi><mi>x</mi><mo>&#x0002B;</mo><mi>ln</mi><mi>b</mi></mrow></math></span>。另一条路是 <code>curve_fit</code> 直接在原空间做非线性最小二乘。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code># exponential model via log transformation vs. direct curve_fit
+x_exp = np.linspace(0.1, 10, 50)
+np.random.seed(42)
+alpha_true, beta_true = 0.124, 0.28
+y_exp = alpha_true * np.exp(beta_true * x_exp) + np.random.normal(0, 0.05, len(x_exp))
+
+# method 1: logarithmic transformation ln(y) = ln(alpha) + beta * x
+y_tilde = np.log(y_exp)
+A_exp = np.vstack([x_exp, np.ones(len(x_exp))]).T
+slope_log, intercept_log = np.linalg.lstsq(A_exp, y_tilde, rcond=None)[0]
+alpha_log = np.exp(intercept_log)
+beta_log = slope_log
+
+# method 2: direct nonlinear fitting with curve_fit
+def exp_func(x, a, b):
+    return a * np.exp(b * x)
+
+popt, pcov = optimize.curve_fit(exp_func, xdata=x_exp, ydata=y_exp, p0=[0.1, 0.2])
+alpha_fit, beta_fit = popt[0], popt[1]
+alpha_err, beta_err = np.sqrt(pcov[0, 0]), np.sqrt(pcov[1, 1])
+
+print(f&quot;Log-Transform Fit: alpha = {alpha_log:.6f}, beta = {beta_log:.6f}&quot;)
+print(f&quot;Direct curve_fit:  alpha = {alpha_fit:.6f} +/- {alpha_err:.6f}&quot;)
+print(f&quot;                   beta  = {beta_fit:.6f} +/- {beta_err:.6f}&quot;)
+
+plt.figure(figsize=(8.5, 4.8))
+plt.scatter(x_exp, y_exp, label=&#x27;Measured Data&#x27;)
+plt.plot(x_exp, exp_func(x_exp, alpha_log, beta_log), &#x27;g--&#x27;, linewidth=2,
+         label=f&#x27;Log-Transform Fit&#x27;)
+plt.plot(x_exp, exp_func(x_exp, alpha_fit, beta_fit), &#x27;r-&#x27;, linewidth=2,
+         label=f&#x27;Direct curve_fit&#x27;)
+plt.xlabel(&#x27;x&#x27;)
+plt.ylabel(&#x27;y&#x27;)
+plt.title(&#x27;Nonlinear Exponential Fitting: Log Transformation vs. curve_fit&#x27;)
+plt.legend(loc=&#x27;upper left&#x27;)
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Log-Transform Fit: alpha = 0.125589, beta = 0.274092
+Direct curve_fit:  alpha = 0.119231 +/- 0.004634
+                   beta  = 0.282969 +/- 0.004556</pre></div>
+
+<figure><img src="./fig-2.png" width="738" height="455" alt="指数数据上的对数变换拟合（绿色虚线）与 curve_fit 直接拟合（红线）" loading="lazy"></figure>
+
+<h3>为什么两种方法给出不同的参数？</h3>
+<p>两者最小化的是<strong>不同的目标函数</strong>。对数变换最小化 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02211;</mo><mo stretchy="false">&#x00028;</mo><mi>ln</mi><msub><mi>y</mi><mi>i</mi></msub><mo>&#x02212;</mo><mi>ln</mi><msub><mover accent="true"><mi>y</mi><mo>&#x0005E;</mo></mover><mi>i</mi></msub><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></math></span>；因为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>d</mi><mo stretchy="false">&#x00028;</mo><mi>ln</mi><mi>y</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>d</mi><mi>y</mi><mo>&#x0002F;</mo><mi>y</mi></mrow></math></span>，这相当于最小化<em>相对</em>误差，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math></span> 小的点权重大约是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002F;</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></math></span> 倍。可这里的噪声是加在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math></span> 上的常数 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003C3;</mi><mo>&#x0003D;</mo><mn>0.05</mn></mrow></math></span>：左端 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x02248;</mo><mn>0.13</mn></mrow></math></span>，对数空间的噪声约为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.05</mn><mo>&#x0002F;</mo><mn>0.13</mn><mo>&#x02248;</mo><mn>0.39</mn></mrow></math></span>；右端 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x02248;</mo><mn>2</mn></mrow></math></span>，只有约 0.025。于是对数拟合被左端最吵的点牵着走，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi></mrow></math></span> 偏小（0.2741，真值 0.28）。<code>curve_fit</code> 在原空间最小化，与噪声模型一致，得到 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi><mo>&#x0003D;</mo><mn>0.2830</mn><mi>&#x000B1;</mi><mn>0.0046</mn></mrow></math></span>，真值在 0.7 个标准误以内；<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B1;</mi><mo>&#x0003D;</mo><mn>0.1192</mn><mi>&#x000B1;</mi><mn>0.0046</mn></mrow></math></span>，真值在 1.0 个标准误以内。</p>
+<ul>
+<li><strong>误差是乘性的</strong>（例如测量相对精度固定）→ 对数变换反而是正确的加权。</li>
+<li><strong>误差是加性的</strong>（固定的仪器噪声）→ 直接非线性拟合更可信。</li>
+<li>对数变换要求所有 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mi>i</mi></msub><mo>&#x0003E;</mo><mn>0</mn></mrow></math></span>。这组数据的最小值是 0.128，所以没出事；噪声再大一点，<code>np.log</code> 就会返回 <code>nan</code>，整个拟合失效。</li>
+<li><code>p0=[0.1, 0.2]</code> 是初始猜测。非线性拟合是迭代法，初值离得太远可能不收敛或收敛到局部极小。好办法：<strong>用对数拟合的结果作为 <code>curve_fit</code> 的 <code>p0</code></strong>。</li>
+<li><code>np.sqrt(pcov[j, j])</code> 是第 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>j</mi></mrow></math></span> 个参数的标准误；非对角元描述参数之间的相关性。</li>
+</ul>
+
+<h2 id="interpolation">2 · 插值</h2>
+
+<h3>插值和回归的区别</h3>
+<p>回归承认数据有噪声，曲线不必经过任何一个点；插值要求 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>f</mi><mo>&#x0005E;</mo></mover><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>y</mi><mi>i</mi></msub></mrow></math></span> 对每个点都成立，适合可靠、低噪声的数据（查表、仿真输出）。把插值用在噪声数据上，会把噪声原封不动地画进曲线里。</p>
+<p><strong>线性插值</strong>在相邻点之间连直线：</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mover accent="true"><mi>f</mi><mo>&#x0005E;</mo></mover><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>y</mi><mi>i</mi></msub><mo>&#x0002B;</mo><mfrac><mrow><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><msub><mi>y</mi><mi>i</mi></msub></mrow><mrow><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><msub><mi>x</mi><mi>i</mi></msub></mrow></mfrac><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>x</mi><mi>i</mi></msub><mo>&#x02264;</mo><mi>x</mi><mo>&#x02264;</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0002E;</mo></mrow></math></div>
+<p>它只有 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>C</mi><mn>0</mn></msup></mrow></math></span> 连续，在数据点处有尖角，一阶导数跳变。</p>
+<p><strong>三次样条</strong>在每个区间放一个三次多项式。数一下条件：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> 个点有 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></math></span> 个区间、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4</mn><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> 个系数。每段两端过数据点给 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> 个方程，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x02212;</mo><mn>2</mn></mrow></math></span> 个内部点处一阶、二阶导数连续再给 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> 个，合计 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4</mn><mi>n</mi><mo>&#x02212;</mo><mn>6</mn></mrow></math></span>，还差 2 个——这就是<strong>边界条件</strong>的来源。自然样条取两端 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>S</mi><mi>&#x02033;</mi></msup><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>。</p>
+<p class="dd-box dd-interp"><strong>易错点：SciPy 的默认边界条件不是自然样条。</strong><code>CubicSpline(x, y)</code> 默认 <code>bc_type='not-a-knot'</code>（第一、二段用同一个三次式，最后两段也是），要自然样条必须写 <code>bc_type='natural'</code>，就像这个 Tutorial 做的那样。对这三个点，not-a-knot 退化成一条过三点的抛物线，在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>1.5</mn></mrow></math></span> 给出 2.875，和自然样条的 2.78125 不同。</p>
+<h3>代码 C：线性插值与自然三次样条</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code># linear interpolation vs. natural cubic spline
+x_data = np.array([0, 1, 2])
+y_data = np.array([1, 3, 2])
+x_target = 1.5
+
+f_linear = interp1d(x_data, y_data, kind=&#x27;linear&#x27;)
+f_spline = CubicSpline(x_data, y_data, bc_type=&#x27;natural&#x27;)
+
+y_lin_target = float(f_linear(x_target))
+y_spl_target = float(f_spline(x_target))
+
+print(f&quot;Linear Interpolation at x = {x_target}: y_hat = {y_lin_target:.5f}&quot;)
+print(f&quot;Natural Cubic Spline at x = {x_target}: y_hat = {y_spl_target:.5f}&quot;)
+
+x_dense = np.linspace(0, 2, 100)
+plt.figure(figsize=(7.5, 4.2))
+plt.plot(x_dense, f_linear(x_dense), &#x27;b--&#x27;, label=&#x27;Linear Interpolation&#x27;, linewidth=1.8)
+plt.plot(x_dense, f_spline(x_dense), &#x27;g-&#x27;, label=&#x27;Natural Cubic Spline&#x27;, linewidth=2)
+plt.scatter(x_data, y_data, color=&#x27;r&#x27;, label=&#x27;Data Points&#x27;)
+plt.scatter(x_target, y_lin_target, color=&#x27;b&#x27;)
+plt.scatter(x_target, y_spl_target, color=&#x27;g&#x27;)
+plt.title(&#x27;Linear Interpolation vs. Natural Cubic Spline&#x27;, fontsize=12)
+plt.xlabel(&#x27;x&#x27;)
+plt.ylabel(&#x27;y&#x27;)
+plt.legend()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Linear Interpolation at x = 1.5: y_hat = 2.50000
+Natural Cubic Spline at x = 1.5: y_hat = 2.78125</pre></div>
+
+<figure><img src="./fig-3.png" width="661" height="409" alt="三个数据点上的线性插值折线与自然三次样条曲线" loading="lazy"></figure>
+
+<h3>手算核对 2.5 与 2.78125</h3>
+<p><strong>线性：</strong><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>1.5</mn></mrow></math></span> 落在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>1</mn><mo>&#x0002C;</mo><mn>2</mn><mo stretchy="false">]</mo></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mi>f</mi><mo>&#x0005E;</mo></mover><mo>&#x0003D;</mo><mn>3</mn><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x02212;</mo><mn>3</mn><mo stretchy="false">&#x00029;</mo><mo>&#x000B7;</mo><mn>0.5</mn><mo>&#x0003D;</mo><mn>2.5</mn></mrow></math></span>。</p>
+<p><strong>自然样条（弯矩法）：</strong>记 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>M</mi><mi>i</mi></msub><mo>&#x0003D;</mo><msup><mi>S</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span>。等距 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span> 时，内部点满足</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>M</mi><mrow><mi>i</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x0002B;</mo><mn>4</mn><msub><mi>M</mi><mi>i</mi></msub><mo>&#x0002B;</mo><msub><mi>M</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mfrac><mrow><mn>6</mn></mrow><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><mn>2</mn><msub><mi>y</mi><mi>i</mi></msub><mo>&#x0002B;</mo><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002E;</mo></mrow></math></div>
+<p>自然边界 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>M</mi><mn>0</mn></msub><mo>&#x0003D;</mo><msub><mi>M</mi><mn>2</mn></msub><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math></span>：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4</mn><msub><mi>M</mi><mn>1</mn></msub><mo>&#x0003D;</mo><mn>6</mn><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mn>6</mn><mo>&#x0002B;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>18</mn></mrow></math></span>，所以 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>M</mi><mn>1</mn></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>4.5</mn></mrow></math></span>（用 <code>f_spline(1, 2)</code> 可以验证）。在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>1</mn><mo>&#x0002C;</mo><mn>2</mn><mo stretchy="false">]</mo></mrow></math></span> 上</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>S</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>M</mi><mn>1</mn></msub><mfrac><mrow><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x02212;</mo><mi>x</mi><msup><mo stretchy="false">&#x00029;</mo><mn>3</mn></msup></mrow><mrow><mn>6</mn></mrow></mfrac><mo>&#x0002B;</mo><msub><mi>M</mi><mn>2</mn></msub><mfrac><mrow><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mn>1</mn><msup><mo stretchy="false">&#x00029;</mo><mn>3</mn></msup></mrow><mrow><mn>6</mn></mrow></mfrac><mo>&#x0002B;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>y</mi><mn>1</mn></msub><mo>&#x02212;</mo><mfrac><mrow><msub><mi>M</mi><mn>1</mn></msub></mrow><mrow><mn>6</mn></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x02212;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>y</mi><mn>2</mn></msub><mo>&#x02212;</mo><mfrac><mrow><msub><mi>M</mi><mn>2</mn></msub></mrow><mrow><mn>6</mn></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002E;</mo></mrow></math></div>
+<p>代入 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>1.5</mn></mrow></math></span>：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02212;</mo><mn>4.5</mn><mo>&#x000D7;</mo><mn>0.125</mn><mo>&#x0002F;</mo><mn>6</mn><mo>&#x0002B;</mo><mn>3.75</mn><mo>&#x000D7;</mo><mn>0.5</mn><mo>&#x0002B;</mo><mn>2</mn><mo>&#x000D7;</mo><mn>0.5</mn><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>0.09375</mn><mo>&#x0002B;</mo><mn>1.875</mn><mo>&#x0002B;</mo><mn>1</mn><mo>&#x0003D;</mo><mn>2.78125</mn></mrow></math></span>。样条在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math></span> 处是光滑的峰（<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>S</mi><mi>&#x02033;</mi></msup><mo>&#x0003C;</mo><mn>0</mn></mrow></math></span>，向下弯），所以 1.5 处比直线高。</p>
+<h3>代码 D：Newton 差商多项式</h3>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> 个点唯一确定一个 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></math></span> 次多项式。Newton 形式</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>p</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>a</mi><mn>0</mn></msub><mo>&#x0002B;</mo><msub><mi>a</mi><mn>1</mn></msub><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mn>1</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mo>&#x022EF;</mo><mo>&#x0002B;</mo><msub><mi>a</mi><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><munderover><mo>&#x0220F;</mo><mrow><mi>k</mi><mo>&#x0003D;</mo><mn>0</mn></mrow><mrow><mi>n</mi><mo>&#x02212;</mo><mn>2</mn></mrow></munderover><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></div>
+<p>的系数就是差商 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>a</mi><mi>k</mi></msub><mo>&#x0003D;</mo><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mn>0</mn></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">]</mo></mrow></math></span>，递推关系为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mi>j</mi></mrow></msub><mo stretchy="false">]</mo><mo>&#x0003D;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mi>j</mi></mrow></msub><mo stretchy="false">]</mo><mo>&#x02212;</mo><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mi>j</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo stretchy="false">]</mo></mrow><mrow><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mi>j</mi></mrow></msub><mo>&#x02212;</mo><msub><mi>x</mi><mi>i</mi></msub></mrow></mfrac></mstyle></mrow></math></span>。好处是加一个新点只需要再算一个新系数，旧系数不变。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code># Newton&#x27;s polynomial interpolation with divided differences
+def divided_diff(x, y):
+    # calculates the divided differences table; first row holds coefficients a_i
+    n = len(y)
+    coef = np.zeros([n, n])
+    coef[:, 0] = y
+    for j in range(1, n):
+        for i in range(n - j):
+            coef[i][j] = (coef[i + 1][j - 1] - coef[i][j - 1]) / (x[i + j] - x[i])
+    return coef
+
+def newton_poly(coef, x_data, x):
+    # evaluates the Newton polynomial at point(s) x
+    n = len(x_data) - 1
+    p = coef[n]
+    for k in range(1, n + 1):
+        p = coef[n - k] + (x - x_data[n - k]) * p
+    return p
+
+x_pts = np.array([-5, -1, 0, 2])
+y_pts = np.array([-2, 6, 1, 3])
+
+table = divided_diff(x_pts, y_pts)
+a_s = table[0, :]
+print(&quot;Newton divided-difference coefficients:&quot;, a_s)
+
+x_eval = np.linspace(-5.2, 2.2, 200)
+y_eval = newton_poly(a_s, x_pts, x_eval)
+
+plt.figure(figsize=(7.5, 4.2))
+plt.plot(x_eval, y_eval, &#x27;b-&#x27;, label=&quot;Newton&#x27;s Polynomial&quot;, linewidth=2)
+plt.plot(x_pts, y_pts, &#x27;ro&#x27;, markersize=6, label=&#x27;Data Points&#x27;)
+plt.title(&quot;Newton&#x27;s Polynomial Interpolation (Divided Differences)&quot;, fontsize=12)
+plt.xlabel(&#x27;x&#x27;)
+plt.ylabel(&#x27;y&#x27;)
+plt.legend()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Newton divided-difference coefficients: [-2.          2.         -1.4         0.48571429]</pre></div>
+
+<figure><img src="./fig-4.png" width="664" height="409" alt="过四个数据点的三次 Newton 插值多项式" loading="lazy"></figure>
+
+<h3>差商表手算</h3>
+<div class="table-scroll"><table>
+<thead><tr><th><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>i</mi></msub></mrow></math></span></th><th><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">]</mo></mrow></math></span></th><th>一阶</th><th>二阶</th><th>三阶</th></tr></thead>
+<tbody>
+<tr><td>−5</td><td><strong>−2</strong></td><td><strong>(6+2)/4 = 2</strong></td><td><strong>(−5−2)/5 = −1.4</strong></td><td><strong>(2+1.4)/7 = 17/35 ≈ 0.485714</strong></td></tr>
+<tr><td>−1</td><td>6</td><td>(1−6)/1 = −5</td><td>(1+5)/3 = 2</td><td></td></tr>
+<tr><td>0</td><td>1</td><td>(3−1)/2 = 1</td><td></td><td></td></tr>
+<tr><td>2</td><td>3</td><td></td><td></td><td></td></tr>
+</tbody></table></div>
+<p>第一行（粗体）就是输出的 <code>[-2, 2, -1.4, 0.48571429]</code>。</p>
+<ul>
+<li><code>divided_diff</code>：<code>coef[i][j]</code> 存 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">[</mo><msub><mi>x</mi><mi>i</mi></msub><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mi>j</mi></mrow></msub><mo stretchy="false">]</mo></mrow></math></span>。第 0 列放 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math></span>，然后一列一列往右算，每列比上一列少一个元素——正好是上表的三角形。</li>
+<li><code>newton_poly</code> 用嵌套（Horner）形式求值：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x0003D;</mo><msub><mi>a</mi><mn>3</mn></msub></mrow></math></span>，然后 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x02190;</mo><msub><mi>a</mi><mn>2</mn></msub><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mn>2</mn></msub><mo stretchy="false">&#x00029;</mo><mi>p</mi></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x02190;</mo><msub><mi>a</mi><mn>1</mn></msub><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mn>1</mn></msub><mo stretchy="false">&#x00029;</mo><mi>p</mi></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x02190;</mo><msub><mi>a</mi><mn>0</mn></msub><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mi>p</mi></mrow></math></span>。每个点只要 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> 次乘法，而且 <code>x</code> 可以直接是数组。</li>
+<li>展开后 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02248;</mo><mn>0.4857</mn><msup><mi>x</mi><mn>3</mn></msup><mo>&#x0002B;</mo><mn>1.5143</mn><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><mn>3.9714</mn><mi>x</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></math></span>，与 <code>np.polyfit(x_pts, y_pts, 3)</code> 一致；常数项 1 正是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>。</li>
+<li>点多的时候别用单个高次多项式：等距节点会出现 Runge 振荡，两端剧烈摆动。这时用样条。</li>
+</ul>
+
+<h2 id="root-finding">3 · 求根</h2>
+
+<h3>原理</h3>
+<p>求 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>r</mi></msub></mrow></math></span> 使 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>r</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>。像 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>cos</mi><mi>x</mi><mo>&#x02212;</mo><mi>x</mi><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> 这样的超越方程没有解析解，只能迭代，直到残差 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x0007C;</mo><mo>&#x0003C;</mo><mtext>tol</mtext></mrow></math></span> 或步长 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x0007C;</mo><mo>&#x0003C;</mo><mtext>tol</mtext></mrow></math></span>。</p>
+<ul>
+<li><strong>二分法</strong>：介值定理保证 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>a</mi><mo stretchy="false">&#x00029;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>b</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003C;</mo><mn>0</mn></mrow></math></span> 时区间内有根。每步取中点 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>a</mi><mo>&#x0002B;</mo><mi>b</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>2</mn></mrow></math></span>，保留变号的一半。只要初始区间变号就<strong>一定收敛</strong>，但误差每步只减半（线性收敛）。</li>
+<li><strong>Newton–Raphson</strong>：在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>k</mi></msub></mrow></math></span> 处用切线（一阶 Taylor）近似 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span>，切线的零点作为下一步：</li>
+</ul>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>x</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mi>k</mi></msub><mo>&#x02212;</mo><mfrac><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo></mrow><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>k</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></mfrac><mo>&#x0002E;</mo></mrow></math></div>
+<p>在单根附近，误差满足 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>e</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02248;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>r</mi></msub><mo stretchy="false">&#x00029;</mo></mrow><mrow><mn>2</mn><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>r</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></mfrac></mstyle><mspace width="0.167em" /><msubsup><mi>e</mi><mi>k</mi><mn>2</mn></msubsup></mrow></math></span>（二次收敛），有效数字每步大约翻倍；但对初值敏感，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02192;</mo><mn>0</mn></mrow></math></span> 时会失败。</p>
+<h3>代码 E：二分法 vs Newton 法求 √2</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code># bisection method vs. Newton-Raphson method on f(x) = x^2 - 2
+def my_bisection(f, a, b, tol):
+    if np.sign(f(a)) == np.sign(f(b)):
+        raise ValueError(f&quot;The scalars a={a} and b={b} do not bound a root.&quot;)
+    steps = 0
+    while True:
+        steps += 1
+        m = (a + b) / 2.0
+        if abs(f(m)) &lt; tol or (b - a) / 2.0 &lt; tol:
+            return m, steps
+        if np.sign(f(a)) == np.sign(f(m)):
+            a = m
+        else:
+            b = m
+
+def my_newton(f, df, x0, tol, max_iter=100):
+    x = x0
+    for i in range(1, max_iter + 1):
+        fx = f(x)
+        if abs(fx) &lt; tol:
+            return x, i
+        dfx = df(x)
+        if abs(dfx) &lt; 1e-12:
+            raise ZeroDivisionError(&quot;Derivative near zero. Method failed.&quot;)
+        x = x - fx / dfx
+    return x, max_iter
+
+f_sqrt2 = lambda x: x**2 - 2
+df_sqrt2 = lambda x: 2 * x
+
+r_bis, iters_bis = my_bisection(f_sqrt2, 0, 2, tol=1e-6)
+r_newt, iters_newt = my_newton(f_sqrt2, df_sqrt2, x0=1.5, tol=1e-6)
+
+print(f&quot;Bisection (tol=1e-6):      root = {r_bis:.10f} in {iters_bis} iterations&quot;)
+print(f&quot;Newton-Raphson (tol=1e-6): root = {r_newt:.10f} in {iters_newt} iterations&quot;)
+print(f&quot;Exact sqrt(2):                    {np.sqrt(2):.10f}&quot;)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Bisection (tol=1e-6):      root = 1.4142141342 in 21 iterations
+Newton-Raphson (tol=1e-6): root = 1.4142135624 in 4 iterations
+Exact sqrt(2):                    1.4142135624</pre></div>
+
+
+<h3>为什么恰好是 21 步和 4 步？</h3>
+<p><strong>二分法。</strong>第 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math></span> 步时区间宽度是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo>&#x0002F;</mo><msup><mn>2</mn><mrow><mi>k</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msup></mrow></math></span>，代码在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>b</mi><mo>&#x02212;</mo><mi>a</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0003D;</mo><mn>2</mn><mo>&#x0002F;</mo><msup><mn>2</mn><mi>k</mi></msup><mo>&#x0003C;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>6</mn></mrow></msup></mrow></math></span> 时停止，即 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mi>k</mi></msup><mo>&#x0003E;</mo><mn>2</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mn>6</mn></msup></mrow></math></span>。<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mrow><mn>20</mn></mrow></msup><mo>&#x0003D;</mo><mn>1</mn><mspace width="0.167em" /><mn>048</mn><mspace width="0.167em" /><mn>576</mn></mrow></math></span> 不够，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mrow><mn>21</mn></mrow></msup><mo>&#x0003D;</mo><mn>2</mn><mspace width="0.167em" /><mn>097</mn><mspace width="0.167em" /><mn>152</mn></mrow></math></span> 够，所以 21 步。返回的中点与 √2 相差 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>5.7</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>7</mn></mrow></msup></mrow></math></span>，确实小于容差。步数只取决于初始区间宽度和容差，与 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> 无关——这是二分法「可预测」的优点。</p>
+<p><strong>Newton 法</strong>（从 1.5 出发，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><mn>2</mn></mrow></math></span>）：</p>
+<div class="table-scroll"><table>
+<thead><tr><th>循环 i</th><th>当前 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span></th><th><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x0007C;</mo></mrow></math></span></th><th>误差 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mi>x</mi><mo>&#x02212;</mo><msqrt><mn>2</mn></msqrt><mo stretchy="false">&#x0007C;</mo></mrow></math></span></th></tr></thead>
+<tbody>
+<tr><td>1</td><td>1.5</td><td>2.5e−1</td><td>8.6e−2</td></tr>
+<tr><td>2</td><td>1.4166666667</td><td>6.9e−3</td><td>2.5e−3</td></tr>
+<tr><td>3</td><td>1.4142156863</td><td>6.0e−6</td><td>2.1e−6</td></tr>
+<tr><td>4</td><td>1.4142135624</td><td>4.5e−12 &lt; tol → 返回</td><td>1.6e−12</td></tr>
+</tbody></table></div>
+<p>这里 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>2</mn><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x000B7;</mo><mn>2</mn><msqrt><mn>2</mn></msqrt><mo stretchy="false">&#x00029;</mo><mo>&#x02248;</mo><mn>0.354</mn></mrow></math></span>，验证二次收敛：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.354</mn><mo>&#x000D7;</mo><mo stretchy="false">&#x00028;</mo><mn>2.5</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>3</mn></mrow></msup><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup><mo>&#x02248;</mo><mn>2.1</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>6</mn></mrow></msup></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0.354</mn><mo>&#x000D7;</mo><mo stretchy="false">&#x00028;</mo><mn>2.1</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>6</mn></mrow></msup><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup><mo>&#x02248;</mo><mn>1.6</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>12</mn></mrow></msup></mrow></math></span>。注意 <code>my_newton</code> 先检查 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x0007C;</mo></mrow></math></span> 再更新，所以第 4 次循环是「检查通过、不再更新」，计数里包含了这次检查。</p>
+<p><strong>代码细节。</strong><code>my_bisection</code> 用 <code>np.sign</code> 比较符号而不是 <code>f(a)*f(m) &lt; 0</code>，可以避免两个很小的数相乘下溢成 0。<code>my_newton</code> 在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x0007C;</mo><mi>&</mi><mi>l</mi><mi>t</mi><mi>;</mi><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>12</mn></mrow></msup></mrow></math></span> 时主动报错，而不是除以接近零的数飞出去。</p>
+<h3>代码 F：<code>fsolve</code> 的成功、失败与多根</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code># SciPy fsolve (success, failure, and multiple roots)
+# transcendental equation: cos(x) - x = 0
+f_cos = lambda x: np.cos(x) - x
+root_cos = fsolve(f_cos, x0=-2)
+print(f&quot;Success: {root_cos[0]:.8f}, residual = {f_cos(root_cos)[0]:.2e}&quot;)
+
+# failure case: 1/x = 0 (no root exists)
+f_inv = lambda x: 1.0 / x
+r_inv, infodict, ier, mesg = fsolve(f_inv, x0=-2, full_output=True)
+print(f&quot;Failure: {r_inv[0]:.2e}, calls = {infodict[&#x27;nfev&#x27;]}, msg = {mesg}&quot;)
+
+# multiple roots: (x^2 - 1)(x - 100) = 0 (roots at -1, 1, 100)
+f_cubic = lambda x: x**3 - 100 * x**2 - x + 100
+guesses = [-5, 2, 80]
+found_roots = [float(fsolve(f_cubic, g)[0]) for g in guesses]
+print(f&quot;Multiple roots with guesses {guesses}: {found_roots}&quot;)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Success: 0.73908513, residual = 0.00e+00
+Failure: -3.52e+83, calls = 402, msg = The number of calls to function has reached maxfev = 400.
+Multiple roots with guesses [-5, 2, 80]: [-1.0000000000000022, 1.0, 100.00000000000001]</pre></div>
+
+
+<ul>
+<li><strong>成功：</strong><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>cos</mi><mi>x</mi><mo>&#x0003D;</mo><mi>x</mi></mrow></math></span> 的唯一实根 0.73908513（Dottie 数）。从 −2 出发也能到达。残差打印为 0.00e+00，是在双精度下恰好为零或小到显示不出。</li>
+<li><strong>失败：</strong><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002F;</mo><mi>x</mi><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> 无解，但 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mn>1</mn><mo>&#x0002F;</mo><mi>x</mi><mo stretchy="false">&#x0007C;</mo></mrow></math></span> 随 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mi>x</mi><mo stretchy="false">&#x0007C;</mo></mrow></math></span> 增大而单调变小，求解器以为「越走越接近」，一路追到 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02212;</mo><mn>3.5</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mn>83</mn></mrow></msup></mrow></math></span>，直到函数调用次数达到 <code>maxfev = 400</code>（402 次包括估计雅可比的额外调用）。<strong><code>fsolve</code> 失败时照样返回一个数</strong>，所以必须用 <code>full_output=True</code> 检查 <code>ier == 1</code>，或者把解代回去看残差。</li>
+<li><strong>多根：</strong><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>x</mi><mn>3</mn></msup><mo>&#x02212;</mo><mn>100</mn><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><mi>x</mi><mo>&#x0002B;</mo><mn>100</mn><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><msup><mi>x</mi><mn>2</mn></msup><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mn>100</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>，根为 −1、1、100。每个初值落进各自的「吸引域」，收敛到最近的根。要找全部根，先画图或扫描符号变化，再分别给初值。</li>
+<li>默认容差 <code>xtol = 1.49012e-8</code> 正是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msqrt><mrow><msub><mi>&#x003B5;</mi><mrow><mtext>mach</mtext></mrow></msub></mrow></msqrt><mo>&#x0003D;</mo><msqrt><mrow><mn>2.22</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>16</mn></mrow></msup></mrow></msqrt></mrow></math></span>，这是有限差分估计导数时能达到的典型精度。</li>
+</ul>
+
+<h2 id="differentiation">4 · 数值微分</h2>
+
+<h3>从 Taylor 展开得到差分公式和误差</h3>
+<p>在均匀网格 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>x</mi><mi>j</mi></msub><mo>&#x0003D;</mo><msub><mi>x</mi><mn>0</mn></msub><mo>&#x0002B;</mo><mi>j</mi><mi>h</mi></mrow></math></span> 上展开</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mrow><mi>j</mi><mi>&#x000B1;</mi><mn>1</mn></mrow></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>f</mi><mi>j</mi></msub><mi>&#x000B1;</mi><mi>h</mi><msubsup><mi>f</mi><mi>j</mi><mi>&#x02032;</mi></msubsup><mo>&#x0002B;</mo><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn></mrow></mfrac><msubsup><mi>f</mi><mi>j</mi><mi>&#x02033;</mi></msubsup><mi>&#x000B1;</mi><mfrac><mrow><msup><mi>h</mi><mn>3</mn></msup></mrow><mrow><mn>6</mn></mrow></mfrac><msubsup><mi>f</mi><mi>j</mi><mi>&#x02034;</mi></msubsup><mo>&#x0002B;</mo><mfrac><mrow><msup><mi>h</mi><mn>4</mn></msup></mrow><mrow><mn>24</mn></mrow></mfrac><msubsup><mi>f</mi><mi>j</mi><mi>&#x02057;</mi></msubsup><mi>&#x000B1;</mi><mo>&#x022EF;</mo></mrow></math></div>
+<ul>
+<li>只用 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x0002B;</mo></mrow></math></span> 号那一式，移项除以 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span>：前向差分 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><msub><mi>f</mi><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><msub><mi>f</mi><mi>j</mi></msub></mrow><mrow><mi>h</mi></mrow></mfrac></mstyle><mo>&#x0003D;</mo><msubsup><mi>f</mi><mi>j</mi><mi>&#x02032;</mi></msubsup><mo>&#x0002B;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mi>h</mi></mrow><mrow><mn>2</mn></mrow></mfrac></mstyle><msubsup><mi>f</mi><mi>j</mi><mi>&#x02033;</mi></msubsup><mo>&#x0002B;</mo><mo>&#x022EF;</mo></mrow></math></span>，误差首项 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><mi>h</mi></mrow><mrow><mn>2</mn></mrow></mfrac></mstyle><msup><mi>f</mi><mi>&#x02033;</mi></msup></mrow></math></span>，一阶 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。后向差分同理。</li>
+<li>两式<strong>相减</strong>，偶次项抵消：中心差分 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><msub><mi>f</mi><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><msub><mi>f</mi><mrow><mi>j</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub></mrow><mrow><mn>2</mn><mi>h</mi></mrow></mfrac></mstyle><mo>&#x0003D;</mo><msubsup><mi>f</mi><mi>j</mi><mi>&#x02032;</mi></msubsup><mo>&#x0002B;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>6</mn></mrow></mfrac></mstyle><msubsup><mi>f</mi><mi>j</mi><mi>&#x02034;</mi></msubsup><mo>&#x0002B;</mo><mo>&#x022EF;</mo></mrow></math></span>，二阶 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>。</li>
+<li>两式<strong>相加</strong>，奇次项抵消：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><msub><mi>f</mi><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><mn>2</mn><msub><mi>f</mi><mi>j</mi></msub><mo>&#x0002B;</mo><msub><mi>f</mi><mrow><mi>j</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub></mrow><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac></mstyle><mo>&#x0003D;</mo><msubsup><mi>f</mi><mi>j</mi><mi>&#x02033;</mi></msubsup><mo>&#x0002B;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>12</mn></mrow></mfrac></mstyle><msubsup><mi>f</mi><mi>j</mi><mi>&#x02057;</mi></msubsup><mo>&#x0002B;</mo><mo>&#x022EF;</mo></mrow></math></span>，二阶 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>。</li>
+</ul>
+<h3>代码 G：cos x 的差分与 log–log 收敛图</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code># finite differences, second derivative, and log-log convergence
+h = 0.1
+x_grid = np.arange(0, 2 * np.pi, h)
+y_grid = np.cos(x_grid)
+
+forward_diff = np.diff(y_grid) / h
+backward_diff = np.diff(y_grid) / h
+central_diff = (y_grid[2:] - y_grid[:-2]) / (2 * h)
+second_diff = (y_grid[2:] - 2 * y_grid[1:-1] + y_grid[:-2]) / (h**2)
+
+err_fwd = np.max(np.abs(-np.sin(x_grid[:-1]) - forward_diff))
+err_bwd = np.max(np.abs(-np.sin(x_grid[1:]) - backward_diff))
+err_cent = np.max(np.abs(-np.sin(x_grid[1:-1]) - central_diff))
+err_sec = np.max(np.abs(-np.cos(x_grid[1:-1]) - second_diff))
+
+print(f&quot;Step size h = {h}&quot;)
+print(f&quot;Max Error (Forward Diff, O(h)):     {err_fwd:.6f}&quot;)
+print(f&quot;Max Error (Backward Diff, O(h)):    {err_bwd:.6f}&quot;)
+print(f&quot;Max Error (Central Diff, O(h^2)):   {err_cent:.6f}&quot;)
+print(f&quot;Max Error (Second Deriv, O(h^2)):   {err_sec:.6f}&quot;)
+
+# log-log error scaling over diminishing step sizes h
+step_sizes, errors_fwd, errors_cent = [], [], []
+h_val = 1.0
+for _ in range(10):
+    h_val /= 2.0
+    step_sizes.append(h_val)
+    x_h = np.arange(0, 2 * np.pi, h_val)
+    y_h = np.cos(x_h)
+    errors_fwd.append(np.max(np.abs(-np.sin(x_h[:-1]) - np.diff(y_h) / h_val)))
+    errors_cent.append(np.max(np.abs(-np.sin(x_h[1:-1]) - (y_h[2:] - y_h[:-2]) / (2 * h_val))))
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.5))
+ax1.plot(x_grid[:-1], forward_diff, &#x27;b--&#x27;, label=&#x27;Forward Diff (O(h))&#x27;)
+ax1.plot(x_grid[1:-1], central_diff, &#x27;g:&#x27;, label=&#x27;Central Diff (O(h^2))&#x27;, linewidth=2.5)
+ax1.plot(x_grid, -np.sin(x_grid), &#x27;r-&#x27;, label=&#x27;Exact -sin(x)&#x27;, alpha=0.5, linewidth=2)
+ax1.set_title(&#x27;First Derivative Approximations (h = 0.1)&#x27;)
+ax1.set_xlabel(&#x27;x&#x27;)
+ax1.set_ylabel(&quot;f&#x27;(x)&quot;)
+ax1.legend()
+
+ax2.loglog(step_sizes, errors_fwd, &#x27;o-&#x27;, label=&#x27;Forward Diff (Slope ~ 1)&#x27;)
+ax2.loglog(step_sizes, errors_cent, &#x27;o-&#x27;, label=&#x27;Central Diff (Slope ~ 2)&#x27;)
+ax2.set_title(&#x27;Log-Log Error Scaling vs. Step Size h&#x27;)
+ax2.set_xlabel(&#x27;Step Size h&#x27;)
+ax2.set_ylabel(&#x27;Maximum Absolute Error&#x27;)
+ax2.legend()
+
+plt.tight_layout()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Step size h = 0.1
+Max Error (Forward Diff, O(h)):     0.049984
+Max Error (Backward Diff, O(h)):    0.049970
+Max Error (Central Diff, O(h^2)):   0.001666
+Max Error (Second Deriv, O(h^2)):   0.000832</pre></div>
+
+<figure><img src="./fig-5.png" width="1289" height="440" alt="左：h=0.1 时前向与中心差分对比精确导数；右：最大误差随步长变化的 log–log 图，斜率约 1 和 2" loading="lazy"></figure>
+
+<h3>用误差首项预测每一个输出</h3>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo>&#x0003D;</mo><mi>cos</mi><mi>x</mi></mrow></math></span> 的各阶导数绝对值最大都是 1，代入误差首项、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>0.1</mn></mrow></math></span>：</p>
+<div class="table-scroll"><table>
+<thead><tr><th>公式</th><th>预测最大误差</th><th>实际输出</th></tr></thead>
+<tbody>
+<tr><td>前向 / 后向</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0003D;</mo><mn>0.05</mn></mrow></math></span></td><td>0.049984 / 0.049970</td></tr>
+<tr><td>中心（一阶导）</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002F;</mo><mn>6</mn><mo>&#x0003D;</mo><mn>0.001667</mn></mrow></math></span></td><td>0.001666</td></tr>
+<tr><td>中心（二阶导）</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002F;</mo><mn>12</mn><mo>&#x0003D;</mo><mn>0.000833</mn></mrow></math></span></td><td>0.000832</td></tr>
+</tbody></table></div>
+<p>预测与实测吻合到三位，说明误差首项完全主导。右图中前向差分斜率约 1（<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span> 减半、误差减半），中心差分斜率约 2（<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span> 减半、误差变为四分之一）。<strong>在 log–log 图上读斜率就是读收敛阶。</strong></p>
+<ul>
+<li><code>np.diff(y_grid) / h</code> 只算一次，同一个数组既当前向差分（归到 <code>x[:-1]</code>），也当后向差分（归到 <code>x[1:]</code>）；两者唯一的区别是把这个差商算作哪个点的导数。</li>
+<li>中心差分 <code>(y[2:] - y[:-2]) / (2*h)</code> 长度为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>&#x02212;</mo><mn>2</mn></mrow></math></span>，对应内部点 <code>x[1:-1]</code>。切片长度对不上是考试中最常见的报错来源。</li>
+</ul>
+<h3>噪声与舍入：步长不是越小越好</h3>
+<p>若信号带有高频小噪声 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo>&#x0003D;</mo><mi>cos</mi><mi>x</mi><mo>&#x0002B;</mo><mi>&#x003B5;</mi><mi>sin</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003C9;</mi><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>，导数中的噪声幅度变成 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B5;</mi><mi>&#x003C9;</mi></mrow></math></span>：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B5;</mi><mo>&#x0003D;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>3</mn></mrow></msup></mrow></math></span>、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003C9;</mi><mo>&#x0003D;</mo><msup><mn>10</mn><mn>3</mn></msup></mrow></math></span> 时达到 1，和真实导数一样大。差分把 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x00394;</mi><mi>y</mi></mrow></math></span> 除以小的 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span>，等于放大噪声。</p>
+<p>即使没有测量噪声，双精度舍入误差 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B4;</mi><mo>&#x02248;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>16</mn></mrow></msup></mrow></math></span> 也会被放大：中心差分总误差约为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>6</mn></mrow></mfrac></mstyle><mi>M</mi><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><mi>&#x003B4;</mi></mrow><mrow><mi>h</mi></mrow></mfrac></mstyle></mrow></math></span>，在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mi>&#x0007E;</mi><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>5</mn></mrow></msup></mrow></math></span> 附近最小。本页补充实验（<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo>&#x0003D;</mo><mi>cos</mi><mi>x</mi></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math></span>）：</p>
+<div class="table-scroll"><table>
+<thead><tr><th><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span></th><th>10⁻¹</th><th>10⁻³</th><th>10⁻⁵</th><th>10⁻⁷</th><th>10⁻⁹</th></tr></thead>
+<tbody>
+<tr><td>前向误差</td><td>2.6e−2</td><td>2.7e−4</td><td>2.7e−6</td><td>2.8e−8</td><td>1.3e−7 ↑</td></tr>
+<tr><td>中心误差</td><td>1.4e−3</td><td>1.4e−7</td><td>1.1e−11</td><td>3.1e−10 ↑</td><td>1.9e−8 ↑</td></tr>
+</tbody></table></div>
+
+<h2 id="integration">5 · 数值积分</h2>
+
+<h3>五种求积公式</h3>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> 个等距点把 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mi>a</mi><mo>&#x0002C;</mo><mi>b</mi><mo stretchy="false">]</mo></mrow></math></span> 分成 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></math></span> 段，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mi>b</mi><mo>&#x02212;</mo><mi>a</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>。</p>
+<ul>
+<li><strong>左 / 右黎曼和</strong> <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x02211;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span>：用矩形，单段误差 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>，全局 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。</li>
+<li><strong>中点法</strong> <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x02211;</mo><mi>f</mi><mspace width="negativethinmathspace" /><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><msub><mi>x</mi><mi>i</mi></msub><mo>&#x0002B;</mo><msub><mi>x</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow><mrow><mn>2</mn></mrow></mfrac></mstyle><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math></span>：全局 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>，但需要中点处的函数值（只有离散数据时拿不到）。</li>
+<li><strong>梯形法</strong>：每段线性插值，</li>
+</ul>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mo>&#x0222B;</mo><mi>a</mi><mi>b</mi></msubsup><mi>f</mi><mspace width="0.167em" /><mi>d</mi><mi>x</mi><mo>&#x02248;</mo><mfrac><mrow><mi>h</mi></mrow><mrow><mn>2</mn></mrow></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mn>2</mn><msubsup><mo>&#x02211;</mo><mrow><mi>i</mi><mo>&#x0003D;</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>&#x02212;</mo><mn>2</mn></mrow></msubsup><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x0002C;</mo><mspace width="1em" /><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo><mo>&#x0002E;</mo></mrow></math></div>
+<ul><li><strong>Simpson 1/3</strong>：每两段拟合一条抛物线，要求 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> 为<strong>奇数</strong>（段数为偶数），</li></ul>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mo>&#x0222B;</mo><mi>a</mi><mi>b</mi></msubsup><mi>f</mi><mspace width="0.167em" /><mi>d</mi><mi>x</mi><mo>&#x02248;</mo><mfrac><mrow><mi>h</mi></mrow><mrow><mn>3</mn></mrow></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mn>4</mn><msub><mo>&#x02211;</mo><mrow><mi>i</mi><mspace width="0.167em" /><mtext>odd</mtext></mrow></msub><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mn>2</mn><msub><mo>&#x02211;</mo><mrow><mi>i</mi><mspace width="0.167em" /><mtext>even</mtext></mrow></msub><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x0002C;</mo><mspace width="1em" /><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo></mrow></math></div>
+<p>对三次以下多项式精确（误差项含 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02057;</mi></msup></mrow></math></span>）。</p>
+<h3>代码 H：手写五种方法积分 sin x</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code># manual integration methods on sin(x) from 0 to pi (exact = 2.0)
+a, b, n = 0, np.pi, 11
+h = (b - a) / (n - 1)
+x = np.linspace(a, b, n)
+f = np.sin(x)
+
+I_riemannL = h * np.sum(f[:-1])
+I_riemannR = h * np.sum(f[1:])
+x_mid = (x[:-1] + x[1:]) / 2.0
+I_mid = h * np.sum(np.sin(x_mid))
+I_trap = (h / 2.0) * (f[0] + 2 * np.sum(f[1:-1]) + f[-1])
+I_simp = (h / 3.0) * (f[0] + 4 * np.sum(f[1:-1:2]) + 2 * np.sum(f[2:-1:2]) + f[-1])
+
+print(f&quot;Grid points n = {n}, Step size h = {h:.4f} (Exact = 2.0)&quot;)
+print(f&quot;Left Riemann:  {I_riemannL:.8f} | Error: {2.0 - I_riemannL:.8f}&quot;)
+print(f&quot;Right Riemann: {I_riemannR:.8f} | Error: {2.0 - I_riemannR:.8f}&quot;)
+print(f&quot;Midpoint Rule: {I_mid:.8f} | Error: {2.0 - I_mid:.8f}&quot;)
+print(f&quot;Trapezoid:     {I_trap:.8f} | Error: {2.0 - I_trap:.8f}&quot;)
+print(f&quot;Simpson&#x27;s 1/3: {I_simp:.8f} | Error: {2.0 - I_simp:.8f}&quot;)</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Grid points n = 11, Step size h = 0.3142 (Exact = 2.0)
+Left Riemann:  1.98352354 | Error: 0.01647646
+Right Riemann: 1.98352354 | Error: 0.01647646
+Midpoint Rule: 2.00824841 | Error: -0.00824841
+Trapezoid:     1.98352354 | Error: 0.01647646
+Simpson&#x27;s 1/3: 2.00010952 | Error: -0.00010952</pre></div>
+
+
+<h3>输出里的三个「巧合」都有原因</h3>
+<p><strong>1. 左和 = 右和 = 梯形。</strong>右和减左和等于 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo stretchy="false">[</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mrow><mi>n</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>x</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo stretchy="false">]</mo><mo>&#x0003D;</mo><mi>h</mi><mo stretchy="false">[</mo><mi>sin</mi><mi>&#x003C0;</mi><mo>&#x02212;</mo><mi>sin</mi><mn>0</mn><mo stretchy="false">]</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>，而梯形正是两者的平均。端点函数值为零时三者必然相等。</p>
+<p><strong>2. 误差大小可以提前算出来。</strong>Euler–Maclaurin 公式给出误差首项（<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mi>&#x003C0;</mi><mo>&#x0002F;</mo><mn>10</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mi>cos</mi></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02034;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>cos</mi></mrow></math></span>）：</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>I</mi><mo>&#x02212;</mo><mi>T</mi><mo>&#x02248;</mo><mo>&#x02212;</mo><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>12</mn></mrow></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>b</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>a</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x0003D;</mo><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>6</mn></mrow></mfrac><mo>&#x0003D;</mo><mn>0.01645</mn><mo>&#x0002C;</mo><mspace width="2em" /><mi>I</mi><mo>&#x02212;</mo><mi>M</mi><mo>&#x02248;</mo><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>24</mn></mrow></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>b</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>a</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x0003D;</mo><mo>&#x02212;</mo><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>12</mn></mrow></mfrac><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>0.00822</mn><mo>&#x0002C;</mo></mrow></math></div>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>I</mi><mo>&#x02212;</mo><mi>S</mi><mo>&#x02248;</mo><mo>&#x02212;</mo><mfrac><mrow><msup><mi>h</mi><mn>4</mn></msup></mrow><mrow><mn>180</mn></mrow></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><msup><mi>f</mi><mi>&#x02034;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>b</mi><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><msup><mi>f</mi><mi>&#x02034;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>a</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x0003D;</mo><mo>&#x02212;</mo><mfrac><mrow><msup><mi>h</mi><mn>4</mn></msup></mrow><mrow><mn>90</mn></mrow></mfrac><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>0.000108</mn><mo>&#x0002E;</mo></mrow></math></div>
+<p>输出的误差是 0.016476、−0.008248、−0.000110，三位有效数字吻合。符号也对：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>sin</mi></mrow></math></span> 向下弯（<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02033;</mi></msup><mo>&#x0003C;</mo><mn>0</mn></mrow></math></span>），梯形的弦在曲线下方，所以梯形偏小；中点法偏大。</p>
+<p><strong>3. 中点误差约为梯形误差的 −1/2。</strong>因此 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><mn>2</mn><mi>M</mi><mo>&#x0002B;</mo><mi>T</mi></mrow><mrow><mn>3</mn></mrow></mfrac></mstyle></mrow></math></span> 会抵消 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></math></span> 项：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x000D7;</mo><mn>2.00824841</mn><mo>&#x0002B;</mo><mn>1.98352354</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>3</mn><mo>&#x0003D;</mo><mn>2.0000068</mn></mrow></math></span>，比 Simpson 还准——它其实就是步长减半后的 Simpson。</p>
+<ul>
+<li>切片：<code>f[1:-1:2]</code> 取奇数下标 1, 3, …, 9（系数 4），<code>f[2:-1:2]</code> 取偶数下标 2, 4, …, 8（系数 2）。<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0003D;</mo><mn>11</mn></mrow></math></span> 是奇数，Simpson 才能用。</li>
+<li>中点法调用了 <code>np.sin(x_mid)</code>——它需要原函数，不是只用表格数据。</li>
+</ul>
+<h3>代码 I：SciPy 积分函数</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code># SciPy integration (trapezoid, cumulative_trapezoid, quad)
+I_scipy_trap = trapezoid(f, x)
+I_quad, est_err = quad(np.sin, 0, np.pi)
+
+print(f&quot;scipy.integrate.trapezoid: {I_scipy_trap:.8f}&quot;)
+print(f&quot;scipy.integrate.quad:      {I_quad:.14f} (Est. Error Bound: {est_err:.2e})&quot;)
+
+# cumulative integral of sin(t) from 0 to x is 1 - cos(x)
+x_fine = np.arange(0, np.pi, 0.01)
+F_exact = 1.0 - np.cos(x_fine)
+F_approx = cumulative_trapezoid(np.sin(x_fine), x_fine, initial=0)
+
+plt.figure(figsize=(7.5, 4.2))
+plt.plot(x_fine, F_exact, &#x27;b-&#x27;, label=&#x27;Exact: $F(x) = 1 - \cos(x)$&#x27;, linewidth=2.5)
+plt.plot(x_fine, F_approx, &#x27;r--&#x27;, label=&#x27;cumulative_trapezoid(sin(x))&#x27;, linewidth=1.5)
+plt.title(&#x27;Cumulative Integration of sin(x) from 0 to x&#x27;)
+plt.xlabel(&#x27;x&#x27;)
+plt.ylabel(&#x27;F(x)&#x27;)
+plt.legend()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">scipy.integrate.trapezoid: 1.98352354
+scipy.integrate.quad:      2.00000000000000 (Est. Error Bound: 2.22e-14)</pre></div>
+
+<figure><img src="./fig-6.png" width="661" height="409" alt="cumulative_trapezoid 计算的累积积分与精确的 1 − cos x 重合" loading="lazy"></figure>
+
+<ul>
+<li><code>trapezoid(f, x)</code> 与手写梯形完全相同（1.98352354）。注意参数顺序是 <strong>先 y 后 x</strong>。</li>
+<li><code>quad(np.sin, 0, np.pi)</code> 传入的是<strong>函数</strong>而不是数组，内部用自适应 Gauss–Kronrod 求积（QUADPACK），返回 <code>(积分值, 误差上界)</code>。误差上界 2.2e−14 是估计值，不是精确误差。</li>
+<li><code>cumulative_trapezoid(..., initial=0)</code> 返回每个点处的累积积分 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi><mo stretchy="false">&#x00028;</mo><mi>X</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msubsup><mo>&#x0222B;</mo><mrow><msub><mi>x</mi><mn>0</mn></msub></mrow><mi>X</mi></msubsup><mi>f</mi><mspace width="0.167em" /><mi>d</mi><mi>t</mi></mrow></math></span>；<code>initial=0</code> 在开头补一个 0，让输出与 <code>x</code> 等长，可以直接画图。</li>
+<li><strong>小陷阱：</strong>图例字符串 <code>'$F(x) = 1 - \cos(x)$'</code> 里的 <code>\c</code> 不是合法转义，Python 3.12 起会给出 <code>SyntaxWarning</code>（结果仍然正确）。Matplotlib 的 LaTeX 标签请写成原始字符串 <code>r'$...$'</code>。RK4 那格的 <code>'\sin'</code> 同理。</li>
+</ul>
+
+<h2 id="ivp">6 · 常微分方程初值问题</h2>
+
+<h3>降阶：任何 n 阶 ODE 都写成一阶方程组</h3>
+<p>定义状态向量 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi mathvariant="bold">S</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">[</mo><mi>x</mi><mo>&#x0002C;</mo><msup><mi>x</mi><mi>&#x02032;</mi></msup><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><msup><mi>x</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></msup><msup><mo stretchy="false">]</mo><mi>T</mi></msup></mrow></math></span>，就得到 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mi>d</mi><mi mathvariant="bold">S</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mstyle><mo>&#x0003D;</mo><mi mathvariant="bold">F</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo>&#x0002C;</mo><mi mathvariant="bold">S</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。例：弹簧 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>x</mi><mi>&#x02033;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>&#x003C9;</mi><mn>2</mn></msup><mi>x</mi></mrow></math></span> 写成</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi mathvariant="bold">S</mi><mo>&#x0003D;</mo><mo>&#x0005B;</mo><mtable><mtr><mtd><mi>x</mi></mtd></mtr><mtr><mtd><mi>v</mi></mtd></mtr></mtable><mo>&#x0005D;</mo><mo>&#x0002C;</mo><mspace width="2em" /><mfrac><mrow><mi>d</mi><mi mathvariant="bold">S</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>&#x0003D;</mo><mo>&#x0005B;</mo><mtable><mtr><mtd><mi>v</mi></mtd></mtr><mtr><mtd><mo>&#x02212;</mo><msup><mi>&#x003C9;</mi><mn>2</mn></msup><mi>x</mi></mtd></mtr></mtable><mo>&#x0005D;</mo><mo>&#x0002E;</mo></mrow></math></div>
+<p>初值问题只在起点 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>t</mi><mn>0</mn></msub></mrow></math></span> 给出全部状态 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi mathvariant="bold">S</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span>。所有求解器——手写的和 <code>solve_ivp</code>——都只接受这种一阶形式。</p>
+<h3>三类步进方法</h3>
+<ul>
+<li><strong>显式 Euler</strong> <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>S</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mi>h</mi><mi>F</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002C;</mo><msub><mi>S</mi><mi>j</mi></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span>：只用起点斜率，全局 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>。</li>
+<li><strong>预测–校正（Heun / RK2）</strong>：先用 Euler 预测 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mover><mi>S</mi><mo stretchy="false">&#x0007E;</mo></mover><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow></math></span>，再用两端斜率平均校正，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>。</li>
+<li><strong>RK4</strong>：每步算四个斜率，</li>
+</ul>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>k</mi><mn>1</mn></msub><mo>&#x0003D;</mo><mi>F</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002C;</mo><msub><mi>S</mi><mi>j</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="0.278em" /><msub><mi>k</mi><mn>2</mn></msub><mo>&#x0003D;</mo><mi>F</mi><mspace width="negativethinmathspace" /><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><mo>&#x0002C;</mo><msub><mi>S</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><msub><mi>k</mi><mn>1</mn></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002C;</mo><mspace width="0.278em" /><msub><mi>k</mi><mn>3</mn></msub><mo>&#x0003D;</mo><mi>F</mi><mspace width="negativethinmathspace" /><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><mo>&#x0002C;</mo><msub><mi>S</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><msub><mi>k</mi><mn>2</mn></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002C;</mo><mspace width="0.278em" /><msub><mi>k</mi><mn>4</mn></msub><mo>&#x0003D;</mo><mi>F</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mi>h</mi><mo>&#x0002C;</mo><msub><mi>S</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mi>h</mi><msub><mi>k</mi><mn>3</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo></mrow></math></div>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>S</mi><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>S</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mfrac><mi>h</mi><mn>6</mn></mfrac><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><msub><mi>k</mi><mn>1</mn></msub><mo>&#x0002B;</mo><mn>2</mn><msub><mi>k</mi><mn>2</mn></msub><mo>&#x0002B;</mo><mn>2</mn><msub><mi>k</mi><mn>3</mn></msub><mo>&#x0002B;</mo><msub><mi>k</mi><mn>4</mn></msub><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow><mo>&#x0002C;</mo><mspace width="2em" /><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo><mo>&#x0002E;</mo></mrow></math></div>
+<h3>代码 J：Euler vs RK4 解 S′ = cos t</h3>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code># explicit Euler vs. RK4 on S&#x27;(t) = cos(t), S(0) = 0 (exact: sin(t))
+def rk4_step(f, t, s, h):
+    k1 = f(t, s)
+    k2 = f(t + 0.5 * h, s + 0.5 * h * k1)
+    k3 = f(t + 0.5 * h, s + 0.5 * h * k2)
+    k4 = f(t + h, s + h * k3)
+    return s + (h / 6) * (k1 + 2 * k2 + 2 * k3 + k4)
+
+def solve_ode(method, f, t_span, s0, h):
+    t = np.arange(t_span[0], t_span[1] + h, h)
+    s = np.zeros(len(t))
+    s[0] = s0
+    for i in range(len(t) - 1):
+        if method == &#x27;euler&#x27;:
+            s[i + 1] = s[i] + h * f(t[i], s[i])
+        elif method == &#x27;rk4&#x27;:
+            s[i + 1] = rk4_step(f, t[i], s[i], h)
+    return t, s
+
+f_cos_ode = lambda t, s: np.cos(t)
+h = 0.5
+t_e, s_e = solve_ode(&#x27;euler&#x27;, f_cos_ode, (0, 2 * np.pi), 0.0, h)
+t_rk4, s_rk4 = solve_ode(&#x27;rk4&#x27;, f_cos_ode, (0, 2 * np.pi), 0.0, h)
+
+err_e = np.abs(s_e - np.sin(t_e))
+err_rk4 = np.abs(s_rk4 - np.sin(t_rk4))
+print(f&quot;Euler Max Error (h={h}): {np.max(err_e):.4e}&quot;)
+print(f&quot;RK4 Max Error (h={h}):   {np.max(err_rk4):.4e}&quot;)
+
+t_dense = np.linspace(0, 2 * np.pi, 200)
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.5))
+ax1.plot(t_dense, np.sin(t_dense), &#x27;k-&#x27;, lw=2, label=&#x27;Exact: $\sin(t)$&#x27;)
+ax1.plot(t_e, s_e, &#x27;b:&#x27;, lw=2, label=&#x27;Euler ($h = 0.5$)&#x27;)
+ax1.plot(t_rk4, s_rk4, &#x27;r--&#x27;, lw=2, label=&#x27;RK4 ($h = 0.5$)&#x27;)
+ax1.set_title(&#x27;Trajectory: RK4 vs. Explicit Euler&#x27;)
+ax1.set_xlabel(&#x27;Time $t$&#x27;)
+ax1.set_ylabel(&#x27;$S(t)$&#x27;)
+ax1.legend()
+
+ax2.plot(t_e, err_e + 1e-16, &#x27;b:&#x27;, lw=2, label=&#x27;Euler Error&#x27;)
+ax2.plot(t_rk4, err_rk4 + 1e-16, &#x27;r--&#x27;, lw=2, label=&#x27;RK4 Error&#x27;)
+ax2.set_yscale(&#x27;log&#x27;)
+ax2.set_title(&#x27;Absolute Error Comparison (Log Scale)&#x27;)
+ax2.set_xlabel(&#x27;Time $t$&#x27;)
+ax2.set_ylabel(&#x27;$|S_{num} - \sin(t)|$&#x27;)
+ax2.legend()
+
+plt.tight_layout()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Euler Max Error (h=0.5): 4.9455e-01
+RK4 Max Error (h=0.5):   2.1809e-05</pre></div>
+
+<figure><img src="./fig-7.png" width="1289" height="440" alt="左：h=0.5 时 Euler 与 RK4 的轨迹对比精确解 sin t；右：两者绝对误差的对数图" loading="lazy"></figure>
+
+<h3>关键洞察：这个 ODE 其实是一个积分</h3>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo>&#x0002C;</mo><mi>S</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>cos</mi><mi>t</mi></mrow></math></span> 不依赖 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math></span>，所以 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi><mo stretchy="false">&#x00028;</mo><mi>t</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msubsup><mo>&#x0222B;</mo><mn>0</mn><mi>t</mi></msubsup><mi>cos</mi><mi>&#x003C4;</mi><mspace width="0.167em" /><mi>d</mi><mi>&#x003C4;</mi></mrow></math></span>，解 ODE 就是做数值积分：</p>
+<ul>
+<li><strong>Euler = 左黎曼和</strong>：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mi>n</mi></msub><mo>&#x0003D;</mo><mi>h</mi><msub><mo>&#x02211;</mo><mrow><mi>j</mi><mo>&#x0003C;</mo><mi>n</mi></mrow></msub><mi>cos</mi><msub><mi>t</mi><mi>j</mi></msub></mrow></math></span>。左和误差首项约为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><mo stretchy="false">[</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>n</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>f</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo stretchy="false">]</mo><mo>&#x0003D;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><mo stretchy="false">&#x00028;</mo><mi>cos</mi><msub><mi>t</mi><mi>n</mi></msub><mo>&#x02212;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>，在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>cos</mi><msub><mi>t</mi><mi>n</mi></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>1</mn></mrow></math></span>（<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi><mo>&#x02248;</mo><mi>&#x003C0;</mi></mrow></math></span>）附近最大，约为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>0.5</mn></mrow></math></span>。实际最大误差 0.4945 出现在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi><mo>&#x0003D;</mo><mn>3.0</mn></mrow></math></span>，正好吻合。</li>
+<li><strong>RK4 = Simpson 法则</strong>：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>k</mi><mn>2</mn></msub><mo>&#x0003D;</mo><msub><mi>k</mi><mn>3</mn></msub><mo>&#x0003D;</mo><mi>cos</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>，于是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>S</mi><mrow><mi>j</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><msub><mi>S</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>6</mn></mfrac></mstyle><mo stretchy="false">[</mo><mi>cos</mi><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mn>4</mn><mi>cos</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>h</mi><mn>2</mn></mfrac></mstyle><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mi>cos</mi><mo stretchy="false">&#x00028;</mo><msub><mi>t</mi><mi>j</mi></msub><mo>&#x0002B;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo><mo stretchy="false">]</mo></mrow></math></span>，正是半步长为 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn></mrow></math></span> 的 Simpson。这就是 RK4 和 Simpson 同为四阶的原因，误差只有 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2.2</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>5</mn></mrow></msup></mrow></math></span>，比 Euler 小四个数量级。</li>
+</ul>
+<p>右图用对数纵轴：两条曲线相差约 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>10</mn><mn>4</mn></msup></mrow></math></span> 倍，而 RK4 每步只多花 4 次函数调用。</p>
+<h3>代码里值得注意的两点</h3>
+<ul>
+<li><strong>终点越界：</strong><code>np.arange(0, 2*np.pi + h, h)</code> 生成 0, 0.5, …, 6.5，共 14 个点，最后一点 6.5 已超过 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mi>&#x003C0;</mi><mo>&#x02248;</mo><mn>6.283</mn></mrow></math></span>。arange 按步长走，不保证停在终点上。需要精确终点时用 <code>N = round(T/h)</code> 配合 <code>np.linspace(0, T, N+1)</code>，或者直接检查 <code>t[-1]</code>。</li>
+<li><code>s = np.zeros(len(t))</code> 只能存标量状态。解方程组时要写成 <code>np.zeros((len(t), n_states))</code>，并让 <code>f</code> 返回数组。</li>
+</ul>
+<h3><code>solve_ivp</code> 与刚性</h3>
+<p><code>solve_ivp(fun, t_span, y0, method='RK45', t_eval=None, rtol=1e-3, atol=1e-6)</code> 自动调整步长，使每步局部误差小于 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>atol</mtext><mo>&#x0002B;</mo><mtext>rtol</mtext><mo>&#x000B7;</mo><mo stretchy="false">&#x0007C;</mo><mi>S</mi><mo stretchy="false">&#x0007C;</mo></mrow></math></span>。<code>t_eval</code> 只决定在哪些时间点<em>输出</em>结果，不决定内部步长。默认 <code>rtol=1e-3</code> 相当宽松，做精度比较时要收紧。</p>
+<p><strong>刚性</strong>方程同时含有快、慢两种时间尺度，例如 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>1000</mn><mo stretchy="false">&#x00028;</mo><mi>y</mi><mo>&#x02212;</mo><mi>cos</mi><mi>t</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>：解本身随 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>cos</mi><mi>t</mi></mrow></math></span> 缓慢变化，但显式方法的稳定性要求 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x02272;</mo><mn>2</mn><mo>&#x0002F;</mo><mn>1000</mn></mrow></math></span>，被最快的尺度卡住，步数暴增。隐式方法 <code>'Radau'</code>、<code>'BDF'</code> 没有这个稳定性限制，可以按精度需要迈大步。</p>
+
+<h2 id="bvp">7 · 常微分方程边值问题</h2>
+
+<h3>问题：条件分在两端</h3>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> 阶 ODE 需要 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> 个独立条件。初值问题把它们都放在起点；边值问题把它们分在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mi>a</mi><mo>&#x0002C;</mo><mi>b</mi><mo stretchy="false">]</mo></mrow></math></span> 两端。本节的火箭问题：</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mi>y</mi><mi>&#x02033;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><mo>&#x0002C;</mo><mspace width="2em" /><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn><mo>&#x0002C;</mo><mspace width="1em" /><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>50</mn><mo>&#x0002E;</mo></mrow></math></div>
+<p>只知道起点高度和终点高度，不知道发射速度 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>。解析解 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><msub><mi>v</mi><mn>0</mn></msub><mi>t</mi><mo>&#x02212;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mi>g</mi><msup><mi>t</mi><mn>2</mn></msup></mrow></math></span>，由 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>50</mn></mrow></math></span> 得 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>34.5</mn></mrow></math></span> m/s——这是后面三种数值方法的标准答案。</p>
+<h3>代码 K：打靶法</h3>
+<p>把缺的条件当成未知数：猜 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msub><mi>v</mi><mn>0</mn></msub></mrow></math></span>，变成初值问题积分到 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>t</mi><mo>&#x0003D;</mo><mn>5</mn></mrow></math></span>，定义边界残差 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo stretchy="false">&#x00028;</mo><msub><mi>v</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>5</mn><mi>;</mi><msub><mi>v</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mn>50</mn></mrow></math></span>，再用求根器解 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo stretchy="false">&#x00028;</mo><msub><mi>v</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>。<strong>打靶法 = IVP 求解器 + 求根器。</strong></p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code># shooting method for the rocket BVP (d^2y/dt^2 = -g, y(0)=0, y(5)=50)
+F_rocket = lambda t, s: [s[1], -9.8]
+t_eval_r = np.linspace(0, 5, 100)
+
+def objective(v0):
+    val = float(np.squeeze(v0))
+    sol = solve_ivp(F_rocket, [0, 5], [0.0, val], t_eval=t_eval_r)
+    return sol.y[0][-1] - 50.0
+
+sol_under = solve_ivp(F_rocket, [0, 5], [0.0, 25.0], t_eval=t_eval_r)
+sol_over = solve_ivp(F_rocket, [0, 5], [0.0, 40.0], t_eval=t_eval_r)
+v0_opt, = fsolve(objective, 10.0)
+sol_opt = solve_ivp(F_rocket, [0, 5], [0.0, v0_opt], t_eval=t_eval_r)
+
+print(f&quot;Trial v0 = 25 m/s -&gt; y(5) = {sol_under.y[0][-1]:.3f} m (Undershoot)&quot;)
+print(f&quot;Trial v0 = 40 m/s -&gt; y(5) = {sol_over.y[0][-1]:.3f} m (Overshoot)&quot;)
+print(f&quot;fsolve optimal v0 = {v0_opt:.6f} m/s -&gt; y(5) = {sol_opt.y[0][-1]:.6f} m&quot;)
+
+plt.figure(figsize=(8.5, 4.8))
+plt.plot(sol_under.t, sol_under.y[0], &#x27;b--&#x27;, label=&#x27;Undershoot (v0 = 25 m/s)&#x27;)
+plt.plot(sol_over.t, sol_over.y[0], &#x27;g--&#x27;, label=&#x27;Overshoot (v0 = 40 m/s)&#x27;)
+plt.plot(sol_opt.t, sol_opt.y[0], &#x27;r-&#x27;, lw=2.5, label=f&#x27;Optimal (v0 = {v0_opt:.2f} m/s)&#x27;)
+plt.plot(5, 50, &#x27;ko&#x27;, markersize=8, label=&#x27;Target (5 s, 50 m)&#x27;)
+plt.xlabel(&#x27;time (s)&#x27;)
+plt.ylabel(&#x27;altitude (m)&#x27;)
+plt.title(&#x27;Shooting Method: Trial Guesses vs. Optimal Rocket Trajectory&#x27;)
+plt.legend(loc=&#x27;upper left&#x27;)
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Trial v0 = 25 m/s -&gt; y(5) = 2.500 m (Undershoot)
+Trial v0 = 40 m/s -&gt; y(5) = 77.500 m (Overshoot)
+fsolve optimal v0 = 34.500000 m/s -&gt; y(5) = 50.000000 m</pre></div>
+
+<figure><img src="./fig-8.png" width="725" height="455" alt="打靶法：v0=25 打低、v0=40 打高，fsolve 找到的 v0=34.5 命中目标点 (5 s, 50 m)" loading="lazy"></figure>
+
+<ul>
+<li>状态 <code>s = [y, v]</code>，<code>F_rocket</code> 返回 <code>[v, -9.8]</code>——这就是降阶。</li>
+<li><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>5</mn><msub><mi>v</mi><mn>0</mn></msub><mo>&#x02212;</mo><mn>122.5</mn></mrow></math></span>：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>25</mn></mrow></math></span> 得 2.5 m，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>40</mn></mrow></math></span> 得 77.5 m，与输出一致。<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi></mrow></math></span> 是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub></mrow></math></span> 的<strong>线性函数</strong>，斜率恒为 5，所以 <code>fsolve</code> 从 10 出发也一步到位。用两个试射点做割线同样直接得到精确答案：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>25</mn><mo>&#x0002B;</mo><mo stretchy="false">&#x00028;</mo><mn>50</mn><mo>&#x02212;</mo><mn>2.5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x000D7;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><mn>15</mn></mrow><mrow><mn>75</mn></mrow></mfrac></mstyle><mo>&#x0003D;</mo><mn>34.5</mn></mrow></math></span>。</li>
+<li><code>fsolve</code> 传给 <code>objective</code> 的是长度为 1 的数组，所以用 <code>float(np.squeeze(v0))</code> 转成标量再交给 <code>solve_ivp</code>。<code>v0_opt, = fsolve(...)</code> 里的逗号是对单元素数组做解包。</li>
+<li>非线性问题的 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo stretchy="false">&#x00028;</mo><msub><mi>v</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> 不再是直线，可能有多个根或在某些猜测下积分发散；这时先扫描 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi></mrow></math></span> 的符号再求根。</li>
+</ul>
+<h3>代码 L：有限差分法与虚拟点</h3>
+<p>在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></math></span> 个节点 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>t</mi><mi>i</mi></msub><mo>&#x0003D;</mo><mi>i</mi><mi>h</mi></mrow></math></span>（<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>5</mn><mo>&#x0002F;</mo><mi>n</mi></mrow></math></span>）上，把 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02033;</mi></msup></mrow></math></span> 换成中心差分，每个内部节点给一个线性方程：</p>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mrow><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><mn>2</mn><msub><mi>y</mi><mi>i</mi></msub><mo>&#x0002B;</mo><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><mspace width="1em" /><mi>&#x027FA;</mi><mspace width="1em" /><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><mn>2</mn><msub><mi>y</mi><mi>i</mi></msub><mo>&#x0002B;</mo><msub><mi>y</mi><mrow><mi>i</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002C;</mo><mspace width="2em" /><mi>i</mi><mo>&#x0003D;</mo><mn>1</mn><mo>&#x0002C;</mo><mo>&#x02026;</mo><mo>&#x0002C;</mo><mi>n</mi><mo>&#x02212;</mo><mn>1</mn><mo>&#x0002E;</mo></mrow></math></div>
+<p>再加上两行边界条件 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mi>n</mi></msub><mo>&#x0003D;</mo><mn>50</mn></mrow></math></span>，就是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x000D7;</mo><mo stretchy="false">&#x00028;</mo><mi>n</mi><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span> 的三对角方程组 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi><mi mathvariant="bold">y</mi><mo>&#x0003D;</mo><mi mathvariant="bold">b</mi></mrow></math></span>。</p>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code># finite difference method &amp; ghost point derivative recovery
+n = 10
+h = 5.0 / n
+
+A_fdm = np.zeros((n + 1, n + 1))
+A_fdm[0, 0] = 1.0
+A_fdm[n, n] = 1.0
+for i in range(1, n):
+    A_fdm[i, i - 1] = 1.0
+    A_fdm[i, i] = -2.0
+    A_fdm[i, i + 1] = 1.0
+
+b_fdm = np.zeros(n + 1)
+b_fdm[1:-1] = -9.8 * h**2
+b_fdm[-1] = 50.0
+
+y_fdm = np.linalg.solve(A_fdm, b_fdm)
+t_fdm = np.linspace(0, 5, n + 1)
+
+# recover initial velocity y&#x27;(0) with O(h^2) accuracy via ghost point y_{-1}
+y_n1 = -9.8 * h**2 + 2 * y_fdm[0] - y_fdm[1]
+v0_fdm = (y_fdm[1] - y_n1) / (2 * h)
+
+print(f&quot;Ghost point y_-1 = {y_n1:.4f} m&quot;)
+print(f&quot;Recovered initial velocity y&#x27;(0) = {v0_fdm:.2f} m/s&quot;)
+
+t_dense = np.linspace(0, 5, 200)
+y_exact = 34.5 * t_dense - 4.9 * t_dense**2
+
+plt.figure(figsize=(8.5, 4.8))
+plt.plot(t_dense, y_exact, &#x27;k--&#x27;, lw=1.5, label=&#x27;Exact Analytical (34.5t - 4.9t²)&#x27;)
+plt.plot(t_fdm, y_fdm, &#x27;o-&#x27;, lw=2, markersize=6, label=f&#x27;FDM Solution (n = {n}, h = {h} s)&#x27;)
+plt.plot(5, 50, &#x27;ro&#x27;, markersize=8, label=&#x27;Target (5 s, 50 m)&#x27;)
+plt.xlabel(&#x27;time (s)&#x27;)
+plt.ylabel(&#x27;altitude (m)&#x27;)
+plt.title(f&quot;Finite Difference Solution (Recovered v0 = {v0_fdm:.1f} m/s)&quot;)
+plt.legend(loc=&#x27;upper left&#x27;)
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Ghost point y_-1 = -18.4750 m
+Recovered initial velocity y&#x27;(0) = 34.50 m/s</pre></div>
+
+<figure><img src="./fig-9.png" width="725" height="455" alt="n=10 的有限差分节点精确落在解析抛物线 34.5t − 4.9t² 上" loading="lazy"></figure>
+
+<ul>
+<li>矩阵组装：第 0 行和第 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> 行只有对角元为 1（边界条件）；内部行是 <code>[1, -2, 1]</code>。右端 <code>b[1:-1] = -9.8*h**2</code>，<code>b[-1] = 50</code>。</li>
+<li><strong>为什么只用 10 段就完全精确？</strong>中心差分的误差首项是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mstyle displaystyle="false" scriptlevel="0"><mfrac><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow><mrow><mn>12</mn></mrow></mfrac></mstyle><msup><mi>y</mi><mi>&#x02057;</mi></msup></mrow></math></span>，而真解是二次多项式，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02057;</mi></msup><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>，截断误差恰好为零。节点值与 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>34.5</mn><mi>t</mi><mo>&#x02212;</mo><mn>4.9</mn><msup><mi>t</mi><mn>2</mn></msup></mrow></math></span> 只差舍入误差。换成非多项式解（如 Tutorial 9 的热杆），误差就会按 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></math></span> 缩小。</li>
+<li><strong>虚拟点求边界导数。</strong>FDM 只给出节点上的 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math></span>，要得到 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>：一阶前向差分 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><msub><mi>y</mi><mn>1</mn></msub><mo>&#x02212;</mo><msub><mi>y</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mi>h</mi><mo>&#x0003D;</mo><mn>32.05</mn></mrow></math></span>，偏差 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0003D;</mo><mn>2.45</mn></mrow></math></span>。更好的办法是在边界节点 0 上也强制 ODE 成立，引入虚拟点 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub></mrow></math></span>：</li>
+</ul>
+<div class="math block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mrow><msub><mi>y</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x02212;</mo><mn>2</mn><msub><mi>y</mi><mn>0</mn></msub><mo>&#x0002B;</mo><msub><mi>y</mi><mn>1</mn></msub></mrow><mrow><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><mspace width="0.278em" /><mo>&#x021D2;</mo><mspace width="0.278em" /><msub><mi>y</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mi>g</mi><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002B;</mo><mn>2</mn><msub><mi>y</mi><mn>0</mn></msub><mo>&#x02212;</mo><msub><mi>y</mi><mn>1</mn></msub><mo>&#x0002C;</mo><mspace width="2em" /><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x02248;</mo><mfrac><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>&#x02212;</mo><msub><mi>y</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub></mrow><mrow><mn>2</mn><mi>h</mi></mrow></mfrac><mo>&#x0003D;</mo><mfrac><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>&#x02212;</mo><msub><mi>y</mi><mn>0</mn></msub></mrow><mrow><mi>h</mi></mrow></mfrac><mo>&#x0002B;</mo><mfrac><mrow><mi>g</mi><mi>h</mi></mrow><mrow><mn>2</mn></mrow></mfrac><mo>&#x0002E;</mo></mrow></math></div>
+<p>手算：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>&#x0003D;</mo><mn>34.5</mn><mo>&#x000D7;</mo><mn>0.5</mn><mo>&#x02212;</mo><mn>4.9</mn><mo>&#x000D7;</mo><mn>0.25</mn><mo>&#x0003D;</mo><mn>16.025</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msub><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2.45</mn><mo>&#x0002B;</mo><mn>0</mn><mo>&#x02212;</mo><mn>16.025</mn><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>18.475</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mn>16.025</mn><mo>&#x0002B;</mo><mn>18.475</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>1</mn><mo>&#x0003D;</mo><mn>34.5</mn></mrow></math></span>，与输出完全一致，且是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span> 精度。</p>
+<h3>代码 M：非线性 BVP 与 <code>solve_bvp</code></h3>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02033;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>e</mi><mrow><mi>y</mi></mrow></msup></mrow></math></span> 是非线性的，有限差分会得到非线性方程组，不能直接 <code>np.linalg.solve</code>。<code>solve_bvp(fun, bc, x, y)</code> 用配点法加 Newton 迭代处理这类问题：</p>
+<ul>
+<li><code>fun(x, y)</code>：<code>y</code> 形状为 <code>(n_states, m)</code>，每一列是一个网格点的状态，返回同形状的导数，这里是 <code>np.vstack((y[1], -np.exp(y[0])))</code>。</li>
+<li><code>bc(ya, yb)</code>：返回<strong>残差</strong>，长度等于状态数；<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> 写成 <code>[ya[0], yb[0]]</code>。</li>
+<li>初始网格 <code>x_mesh</code> 与初始猜测 <code>y_guess</code>（形状 <code>(2, 5)</code>）。求解器会自动加密网格。结果 <code>res.sol(x)</code> 是可在任意点求值的连续解。</li>
+</ul>
+
+<div class="code"><pre tabindex="0" aria-label="Python 示例"><code># nonlinear BVP with scipy.integrate.solve_bvp (y&#x27;&#x27; = -exp(y), y(0)=0, y(1)=0)
+def fun_nl(x, y):
+    return np.vstack((y[1], -np.exp(y[0])))
+
+def bc_nl(ya, yb):
+    return np.array([ya[0], yb[0]])
+
+x_mesh = np.linspace(0, 1, 5)
+y_guess_nl = np.zeros((2, x_mesh.size))
+res_nl = solve_bvp(fun_nl, bc_nl, x_mesh, y_guess_nl)
+
+print(&quot;Success:&quot;, res_nl.success, &quot;|&quot;, res_nl.message)
+
+x_plot = np.linspace(0, 1, 100)
+y_plot = res_nl.sol(x_plot)
+
+plt.figure(figsize=(8, 4.5))
+plt.plot(x_plot, y_plot[0], &#x27;b-&#x27;, lw=2.5, label=&#x27;y(x)&#x27;)
+plt.xlabel(&#x27;x&#x27;)
+plt.ylabel(&#x27;State Values&#x27;)
+plt.title(&quot;Nonlinear BVP via solve_bvp: y&#x27;&#x27; = -exp(y), y(0) = 0, y(1) = 0&quot;)
+plt.legend()
+plt.show()</code></pre>
+<pre class="output" tabindex="0" aria-label="示例输出">Success: True | The algorithm converged to the desired accuracy.</pre></div>
+
+<figure><img src="./fig-10.png" width="700" height="432" alt="solve_bvp 从零猜测得到的非线性边值问题解，峰值约 0.14" loading="lazy"></figure>
+
+<p>从全零猜测出发，<code>solve_bvp</code> 收敛到峰值 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>0.5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0.14054</mn></mrow></math></span>、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0.5494</mn></mrow></math></span> 的解。但这<strong>不是唯一解</strong>，见下面深度讲解的综合例题：同一个方程还有一个峰值约 4.09 的解，换一个初始猜测就会得到它。</p>
+
+<h2 id="self-test">考前速查与自测</h2>
+
+<div class="table-scroll"><table>
+<thead><tr><th>方法</th><th>阶 / 收敛</th><th>前提或代价</th><th>常见坑</th></tr></thead>
+<tbody>
+<tr><td>正规方程</td><td>—</td><td>模型对参数线性</td><td>显式求逆放大条件数，用 <code>lstsq</code></td></tr>
+<tr><td>对数变换拟合</td><td>—</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003E;</mo><mn>0</mn></mrow></math></span></td><td>改变了误差权重</td></tr>
+<tr><td>三次样条</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>2 个边界条件</td><td>SciPy 默认 not-a-knot</td></tr>
+<tr><td>二分法</td><td>线性，每步误差减半</td><td>初始区间变号</td><td>只能找变号的根</td></tr>
+<tr><td>Newton 法</td><td>二次</td><td>需要 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup></mrow></math></span>，初值近</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>f</mi><mi>&#x02032;</mi></msup><mo>&#x02248;</mo><mn>0</mn></mrow></math></span> 时发散</td></tr>
+<tr><td>前/后向差分</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>—</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span> 太小被舍入误差淹没</td></tr>
+<tr><td>中心差分</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>两侧都有点</td><td>输出长度 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>&#x02212;</mo><mn>2</mn></mrow></math></span></td></tr>
+<tr><td>梯形 / 中点</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>中点法需要函数</td><td><code>trapezoid(y, x)</code> 顺序</td></tr>
+<tr><td>Simpson 1/3</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>点数为奇数</td><td>奇偶下标的系数 4、2</td></tr>
+<tr><td>Euler / RK4</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> / <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>一阶方程组形式</td><td>arange 越过终点</td></tr>
+<tr><td>打靶法</td><td>由 IVP 求解器决定</td><td>IVP + 求根</td><td>非线性时多根或发散</td></tr>
+<tr><td>有限差分 BVP</td><td><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>2</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span></td><td>线性 → 一次 <code>solve</code></td><td>边界行别忘了</td></tr>
+</tbody></table></div>
+<ol>
+<li>为什么本 Tutorial 中对数变换和 <code>curve_fit</code> 给出不同的 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi></mrow></math></span>？哪个更可信？
+<details><summary>答案</summary><p>两者最小化不同的误差。对数拟合等价于按 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002F;</mo><msup><mi>y</mi><mn>2</mn></msup></mrow></math></span> 加权，而噪声是加在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math></span> 上的常数，左端小 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi></mrow></math></span> 的点在对数空间里噪声最大，把斜率拉低。<code>curve_fit</code> 与噪声模型一致，更可信：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B2;</mi><mo>&#x0003D;</mo><mn>0.2830</mn><mi>&#x000B1;</mi><mn>0.0046</mn></mrow></math></span>，真值 0.28 在误差范围内。</p></details></li>
+<li>同样三点 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002C;</mo><mn>3</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x0002C;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>，用 <code>CubicSpline</code> 的默认边界条件，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>1.5</mn></mrow></math></span> 处是多少？
+<details><summary>答案</summary><p>默认是 not-a-knot。三个点时它退化为过三点的抛物线 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>1.5</mn><msup><mi>x</mi><mn>2</mn></msup><mo>&#x0002B;</mo><mn>3.5</mn><mi>x</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>p</mi><mo stretchy="false">&#x00028;</mo><mn>1.5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>2.875</mn></mrow></math></span>（已用 SciPy 核对）。</p></details></li>
+<li>二分法在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>0</mn><mo>&#x0002C;</mo><mn>2</mn><mo stretchy="false">]</mo></mrow></math></span> 上、容差 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>8</mn></mrow></msup></mrow></math></span>，按本 Tutorial 的停止条件需要多少步？
+<details><summary>答案</summary><p>需要 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo>&#x0002F;</mo><msup><mn>2</mn><mi>k</mi></msup><mo>&#x0003C;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>8</mn></mrow></msup></mrow></math></span>，即 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mi>k</mi></msup><mo>&#x0003E;</mo><mn>2</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mn>8</mn></msup></mrow></math></span>。<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mrow><mn>27</mn></mrow></msup><mo>&#x02248;</mo><mn>1.34</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mn>8</mn></msup></mrow></math></span> 不够，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mrow><mn>28</mn></mrow></msup><mo>&#x02248;</mo><mn>2.68</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mn>8</mn></msup></mrow></math></span> 够，所以 28 步。</p></details></li>
+<li>把数值微分的步长改成 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>0.05</mn></mrow></math></span>，预测前向差分和中心差分的最大误差。
+<details><summary>答案</summary><p>前向 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0003D;</mo><mn>0.025</mn></mrow></math></span>，中心 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002F;</mo><mn>6</mn><mo>&#x02248;</mo><mn>4.17</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>4</mn></mrow></msup></mrow></math></span>。实测 0.024995 和 0.000417。</p></details></li>
+<li>用 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0003D;</mo><mn>21</mn></mrow></math></span> 个点的 Simpson 法积分 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mo>&#x0222B;</mo><mn>0</mn><mi>&#x003C0;</mi></msubsup><mi>sin</mi><mi>x</mi><mspace width="0.167em" /><mi>d</mi><mi>x</mi></mrow></math></span>，误差大约多少？
+<details><summary>答案</summary><p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mi>&#x003C0;</mi><mo>&#x0002F;</mo><mn>20</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi><mo>&#x02212;</mo><mi>I</mi><mo>&#x02248;</mo><msup><mi>h</mi><mn>4</mn></msup><mo>&#x0002F;</mo><mn>90</mn><mo>&#x0003D;</mo><mn>6.76</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>6</mn></mrow></msup></mrow></math></span>。实测 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>6.78</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>6</mn></mrow></msup></mrow></math></span>。步长减半，误差缩小约 16 倍（0.000110 → 0.0000068）。</p></details></li>
+<li>火箭问题若要求 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>（5 秒后落回地面），发射速度是多少？打靶法需要几次迭代？
+<details><summary>答案</summary><p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>5</mn><msub><mi>v</mi><mn>0</mn></msub><mo>&#x02212;</mo><mn>122.5</mn><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>v</mi><mn>0</mn></msub><mo>&#x0003D;</mo><mn>24.5</mn></mrow></math></span> m/s。<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>R</mi><mo stretchy="false">&#x00028;</mo><msub><mi>v</mi><mn>0</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> 是线性函数，割线或 Newton 一步即得精确解。</p></details></li>
+<li>为什么代码 M 的非线性问题不能像代码 L 那样直接用 <code>np.linalg.solve</code>？
+<details><summary>答案</summary><p>差分后每个方程含 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>e</mi><mrow><msub><mi>y</mi><mi>i</mi></msub></mrow></msup></mrow></math></span>，是关于 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>y</mi><mi>i</mi></msub></mrow></math></span> 的非线性方程组，不能写成 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>A</mi><mi mathvariant="bold">y</mi><mo>&#x0003D;</mo><mi mathvariant="bold">b</mi></mrow></math></span>。要么用 <code>scipy.optimize.root</code>（Newton 型迭代）解这个方程组，要么用 <code>solve_bvp</code>。</p></details></li>
+</ol>
+
+      <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>Tutorial 11 · 后半学期总复习</span></h2>
+
+<h3>1 · 一条主线：把连续问题变成有限个数</h3>
+<p>后半学期的每个方法都在做同一件事：计算机只能处理有限个数，所以把连续对象（函数、导数、积分、微分方程）替换成网格上的有限个值，再问「替换带来多大误差、误差随 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span> 怎样缩小」。Taylor 展开是贯穿全部误差分析的工具：差分公式的阶、求积公式的阶、Euler 和 RK4 的阶、FDM 的阶，都来自展开式里第一个没被抵消的项。会推这一项，就能在不运行代码的情况下预测输出——本页的每个数字都是这样核对的。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>把一条曲线换成很多短直线，就像用像素画圆。像素越小越圆，但「越小」的代价和收益有规律：一阶方法像素减半误差减半，二阶方法减半误差变四分之一，四阶方法变十六分之一。考试最爱问的就是这个比例。</div></aside>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>手算三点最小二乘直线</h4><div class="dd-q">数据 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo>&#x0002C;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002C;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mo stretchy="false">&#x00028;</mo><mn>2</mn><mo>&#x0002C;</mo><mn>4</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>，求 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mi>m</mi><mi>x</mi><mo>&#x0002B;</mo><mi>b</mi></mrow></math></span>。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0003D;</mo><mn>3</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02211;</mo><mi>x</mi><mo>&#x0003D;</mo><mn>3</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02211;</mo><mi>y</mi><mo>&#x0003D;</mo><mn>7</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02211;</mo><mi>x</mi><mi>y</mi><mo>&#x0003D;</mo><mn>0</mn><mo>&#x0002B;</mo><mn>2</mn><mo>&#x0002B;</mo><mn>8</mn><mo>&#x0003D;</mo><mn>10</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02211;</mo><msup><mi>x</mi><mn>2</mn></msup><mo>&#x0003D;</mo><mn>5</mn></mrow></math></span>。</li><li><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi><mo>&#x0003D;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mn>3</mn><mo>&#x000B7;</mo><mn>10</mn><mo>&#x02212;</mo><mn>3</mn><mo>&#x000B7;</mo><mn>7</mn></mrow><mrow><mn>3</mn><mo>&#x000B7;</mo><mn>5</mn><mo>&#x02212;</mo><msup><mn>3</mn><mn>2</mn></msup></mrow></mfrac></mstyle><mo>&#x0003D;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mn>9</mn></mrow><mrow><mn>6</mn></mrow></mfrac></mstyle><mo>&#x0003D;</mo><mn>1.5</mn></mrow></math></span>。</li><li><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>b</mi><mo>&#x0003D;</mo><mover><mi>y</mi><mo stretchy="true">&#x000AF;</mo></mover><mo>&#x02212;</mo><mi>m</mi><mover><mi>x</mi><mo stretchy="true">&#x000AF;</mo></mover><mo>&#x0003D;</mo><mn>7</mn><mo>&#x0002F;</mo><mn>3</mn><mo>&#x02212;</mo><mn>1.5</mn><mo>&#x0003D;</mo><mn>0.8333</mn></mrow></math></span>。</li><li>检查：残差 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x02212;</mo><mn>0.833</mn><mo>&#x0003D;</mo><mn>0.167</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo>&#x02212;</mo><mn>2.333</mn><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>0.333</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4</mn><mo>&#x02212;</mo><mn>3.833</mn><mo>&#x0003D;</mo><mn>0.167</mn></mrow></math></span>，和为 0（有截距时残差和必为零），且与 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> 的内积 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0</mn><mo>&#x02212;</mo><mn>0.333</mn><mo>&#x0002B;</mo><mn>0.333</mn><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>——正是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>A</mi><mi>T</mi></msup><mi mathvariant="bold">e</mi><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span>。</li></ol></div><div class="dd-a"><strong>结果</strong> <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mn>1.5</mn><mi>x</mi><mo>&#x0002B;</mo><mn>0.8333</mn></mrow></math></span>（与 <code>np.polyfit</code> 一致）。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>Richardson 外推：把梯形法升级成 Simpson</h4><div class="dd-q"><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msubsup><mo>&#x0222B;</mo><mn>0</mn><mi>&#x003C0;</mi></msubsup><mi>sin</mi><mi>x</mi><mspace width="0.167em" /><mi>d</mi><mi>x</mi></mrow></math></span> 的梯形值：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0003D;</mo><mn>11</mn></mrow></math></span> 时 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>1.98352354</mn></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0003D;</mo><mn>21</mn></mrow></math></span> 时 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>1.99588597</mn></mrow></math></span>。不再求任何函数值，如何得到更准的估计？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>梯形误差首项 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x0221D;</mo><msup><mi>h</mi><mn>2</mn></msup></mrow></math></span>：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>I</mi><mo>&#x0002B;</mo><mi>c</mi><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002B;</mo><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>T</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>I</mi><mo>&#x0002B;</mo><mi>c</mi><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002F;</mo><mn>4</mn><mo>&#x0002B;</mo><mi>O</mi><mo stretchy="false">&#x00028;</mo><msup><mi>h</mi><mn>4</mn></msup><mo stretchy="false">&#x00029;</mo></mrow></math></span>。</li><li>消去 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi></mrow></math></span>：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>I</mi><mo>&#x02248;</mo><mstyle displaystyle="true" scriptlevel="0"><mfrac><mrow><mn>4</mn><mi>T</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo>&#x0002F;</mo><mn>2</mn><mo stretchy="false">&#x00029;</mo><mo>&#x02212;</mo><mi>T</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><mo stretchy="false">&#x00029;</mo></mrow><mrow><mn>3</mn></mrow></mfrac></mstyle></mrow></math></span>。</li><li>代入：<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mn>4</mn><mo>&#x000D7;</mo><mn>1.99588597</mn><mo>&#x02212;</mo><mn>1.98352354</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mn>3</mn><mo>&#x0003D;</mo><mn>2.0000068</mn></mrow></math></span>。</li><li>误差从 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>4.1</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>3</mn></mrow></msup></mrow></math></span> 降到 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>6.8</mn><mo>&#x000D7;</mo><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>6</mn></mrow></msup></mrow></math></span>。这个值与 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi><mo>&#x0003D;</mo><mn>21</mn></mrow></math></span> 的 Simpson 完全相同——Simpson 本来就是梯形的一次 Richardson 外推。</li></ol></div><div class="dd-a"><strong>结果</strong> 2.0000068。知道误差阶，就能用两个粗结果拼出一个高阶结果。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>同一个非线性 BVP 的两个解</h4><div class="dd-q">代码 M 的 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02033;</mi></msup><mo>&#x0003D;</mo><mo>&#x02212;</mo><msup><mi>e</mi><mi>y</mi></msup></mrow></math></span>、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>0</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>0</mn></mrow></math></span> 是否只有一个解？如何用代码证实？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>由对称性设 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mo>&#x02212;</mo><mn>2</mn><mi>ln</mi><mspace width="negativethinmathspace" /><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><mi>cosh</mi><mspace width="negativethinmathspace" /><mo minsize="1.2em" maxsize="1.2em">(</mo><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x02212;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><mo stretchy="false">&#x00029;</mo><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>&#x003B8;</mi><mn>2</mn></mfrac></mstyle><mo minsize="1.2em" maxsize="1.2em">)</mo><mo>&#x0002F;</mo><mi>cosh</mi><mstyle displaystyle="false" scriptlevel="0"><mfrac><mi>&#x003B8;</mi><mn>4</mn></mfrac></mstyle><mo stretchy="true" fence="true" form="postfix">]</mo></mrow></mrow></math></span>，代入方程得 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>&#x003B8;</mi><mo>&#x0003D;</mo><msqrt><mn>2</mn></msqrt><mi>cosh</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003B8;</mi><mo>&#x0002F;</mo><mn>4</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>。</li><li>这个超越方程在正半轴有<strong>两个根</strong>：用 <code>brentq</code> 在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>0.1</mn><mo>&#x0002C;</mo><mn>3</mn><mo stretchy="false">]</mo></mrow></math></span> 和 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">[</mo><mn>5</mn><mo>&#x0002C;</mo><mn>20</mn><mo stretchy="false">]</mo></mrow></math></span> 上分别求得 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mn>1</mn></msub><mo>&#x0003D;</mo><mn>1.5172</mn></mrow></math></span>、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mn>2</mn></msub><mo>&#x0003D;</mo><mn>10.9387</mn></mrow></math></span>。</li><li>对应峰值 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo stretchy="false">&#x00028;</mo><mn>0.5</mn><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mn>2</mn><mi>ln</mi><mi>cosh</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003B8;</mi><mo>&#x0002F;</mo><mn>4</mn><mo stretchy="false">&#x00029;</mo></mrow></math></span>：0.14054 与 4.09147。</li><li>代码验证：猜测 <code>y = 0</code> 得到下支 0.14054；猜测 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>y</mi><mo>&#x0003D;</mo><mn>4</mn><mi>sin</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003C0;</mi><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>、<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>y</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mn>4</mn><mi>&#x003C0;</mi><mi>cos</mi><mo stretchy="false">&#x00028;</mo><mi>&#x003C0;</mi><mi>x</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>（41 个网格点）得到上支 4.09147。两者都满足方程和边界条件。</li></ol></div><div class="dd-a"><strong>结果</strong> 两个解。非线性 BVP 的解可能不唯一，<strong>初始猜测决定你得到哪一个</strong>；线性问题（火箭）则没有这个问题。</div></div>
+<figure><img src="./bratu-two-branches.png" width="800" height="340" alt="y'' = -e^y 在 y(0)=y(1)=0 下的两个解：峰值 0.14 的下支和峰值 4.09 的上支"></figure>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>写出设计矩阵并推导正规方程；解释对数变换改变了什么。</li><li>手算线性插值、自然样条（三点）和差商表。</li><li>给出容差求二分法步数；列 Newton 迭代表并说明二次收敛。</li><li>由 Taylor 展开推导差分公式及其阶；用误差首项预测误差大小。</li><li>写 Simpson 的切片代码；说明为什么需要奇数个点。</li><li>把高阶 ODE 降阶；手写 Euler / RK4 一步。</li><li>打靶法的残差函数；有限差分矩阵的组装和虚拟点。</li></ul>
+<h4>易错点提醒</h4><ul><li>设计矩阵列顺序与参数顺序不一致；<code>(m,1)</code> 与 <code>(m,)</code> 形状混用。</li><li>以为 <code>CubicSpline</code> 默认是自然样条。</li><li><code>fsolve</code> 失败照样返回数字，不检查 <code>ier</code>。</li><li>差分结果与 <code>x</code> 长度不匹配；<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span> 取得过小。</li><li><code>trapezoid(x, y)</code> 参数写反；Simpson 用了偶数个点。</li><li><code>np.arange</code> 越过积分终点；状态数组只开了一维。</li><li><code>solve_bvp</code> 的 <code>bc</code> 返回的是残差而不是边界值本身。</li></ul>
+<h4>如何复习</h4><ul><li>关掉输出，先预测每个代码格会打印什么，再运行对照——本页每个数字都可以这样预测。</li><li>每个主题挑一个公式，从 Taylor 展开独立推一遍误差阶。</li><li>把 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi></mrow></math></span> 减半重跑，确认误差比例是 2、4 还是 16。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C16 → Tutorial 6 / PS2；C17、C19–C21 → Tutorial 7 / PS3–PS4；C22 → Tutorial 8；C23 → Tutorial 9。</li><li>RK4 在 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>F</mi></mrow></math></span> 与 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>S</mi></mrow></math></span> 无关时就是 Simpson（C21 ↔ C22）；打靶法 = C22 的 IVP + C19 的求根；FDM = C20 的中心差分 + 线性代数。</li><li>舍入误差与最优步长回到 C9 的浮点数表示。</li></ul>
+</div>
+
+</section>
+<!-- deep-dive:end -->
+<footer class="source">
+        <p>课程导出对照文件 <code>tut-11.html</code>（原样保存）。Notebook 由该 HTML 重建，代码与输出逐字一致；所有输出已在 Python 3.13 + SciPy 1.18 下重新运行核对。</p>
+        <p><a href="../../tutorials/tutorial-9-ode-boundary-value-problems/index.html">Tutorial 9 · 边值问题实验</a> · <a href="../../review/term-test-2-crib-sheet/index.html">Term Test 2 Crib Sheet</a> · <a href="../../index.html#group-tutorials">专题库 · 习题课</a></p>
+      </footer>
+    </article>
+  </main>
+</body>
+</html>

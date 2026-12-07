@@ -14,6 +14,7 @@ PHYB57 的中文学习资料库。跟着课程导览找讲义，用 Tutorial Not
 | 复杂度、浮点数与科学数据 | C8 / C8-1、C9、C11、C12 · Tutorial 4–5 |
 | 拟合、插值与数值微积分 | C16、C17、C19–C21 · Tutorial 6–7 · Problem Set 2–3 |
 | 初值问题与边值问题 | C22–C23 · Tutorial 8–9 · Problem Set 4 |
+| 期末总复习 | C16–C23 · Tutorial 11 |
 
 ## 习题课 · Tutorials
 
@@ -30,6 +31,7 @@ Tutorial 1–3 共用一份可编辑 Notebook。阅读链接分别直达三个�
 | 7 | 插值、求根、数值微分与数值积分 | [阅读](https://felixjiashengfu.github.io/PHYB57-Study-Library/tutorials/tutorial-7-numerical-methods/practice.html) | [Notebook](./tutorials/tutorial-7-numerical-methods/tut-7.ipynb) |
 | 8 | 初值问题、数值稳定性与刚性 | [阅读](https://felixjiashengfu.github.io/PHYB57-Study-Library/tutorials/tutorial-8-ode-initial-value-problems/index.html) | [Notebook](./tutorials/tutorial-8-ode-initial-value-problems/tut-8.ipynb) |
 | 9 | 边值问题、斜率反演和网格验证 | [阅读](https://felixjiashengfu.github.io/PHYB57-Study-Library/tutorials/tutorial-9-ode-boundary-value-problems/index.html) | [Notebook](./tutorials/tutorial-9-ode-boundary-value-problems/tut-9.ipynb) |
+| 11 | 后半学期总复习：拟合、插值、求根、微积分、IVP 与 BVP | [中文](https://felixjiashengfu.github.io/PHYB57-Study-Library/tutorials/tutorial-11-second-half-review/index.html) · [English](https://felixjiashengfu.github.io/PHYB57-Study-Library/tutorials/tutorial-11-second-half-review/en.html) | [Notebook](./tutorials/tutorial-11-second-half-review/tut-11.ipynb) |
 
 ## 上课讲义 · Lectures
 
