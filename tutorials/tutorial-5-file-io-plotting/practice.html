@@ -7,6 +7,7 @@
   <title>PHYB57 Tutorial 5 · 文本读写与二维绘图</title>
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <a class="skip-link" href="#reading">跳到讲解</a>
@@ -29,7 +30,7 @@
       <ol><li><a href="#section-1">把实验记录写进文本文件</a></li>
 <li><a href="#section-2">保存并读回数字列</a></li>
 <li><a href="#section-3">把读回的数据作图</a></li>
-<li><a href="#section-4">自测</a></li></ol>
+<li><a href="#section-4">自测</a></li><li><a href="#deep-dive">深度讲解与学习指导</a></li></ol>
     </nav>
     <article aria-label="文本读写与二维绘图">
 <h2 id="section-1">把实验记录写进文本文件</h2>
@@ -86,7 +87,26 @@ plt.show()</code></pre>
 <h2 id="section-4">自测</h2>
 <p>把输出精度改成两位小数。预估每个数最大会偏离多少，再改用相应容差核对。将写入分隔符改为制表符时，读取的分隔符也要一起更新。次序搞错时，可以查看首行表头与数组的形状。</p>
 
-      <footer class="source">
+      <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>Tutorial 5 · 文件、NumPy 与绘图</span></h2>
+<h3>1 · 数据管线：文件 → 数组 → 图</h3>
+<p>本次习题课的流程是：写实验记录 → 保存数字列 → 读回 → 作图。每一步都要做一次「往返检验」：写出再读回，数据应当相同（或在写入精度内相同）。<code>np.savetxt('data.txt', arr, fmt='%.6e', header='t v')</code> 与 <code>np.loadtxt('data.txt')</code> 配套，注意 <code>header</code> 行以 <code>#</code> 开头会被 <code>loadtxt</code> 自动忽略。二维数组按列取出：<code>t, v = np.loadtxt(...).T</code>（转置后每行是一列数据）。</p>
+<h3>2 · 保存精度决定往返误差</h3>
+<p><code>fmt='%.3f'</code> 只保留 3 位小数，读回后与原数据相差可达 <code>5×10⁻⁴</code>；<code>%.17g</code> 才能保证双精度数据无损往返。对要继续计算的中间数据，宁可多存几位或直接用 <code>np.save</code>（二进制，无损）。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>文本文件像「把数字抄在纸上」，抄几位小数由你决定；二进制文件像「拍照」，原样存下。抄得越少，文件越小，但回头再算时丢掉的信息就越多。</div></aside>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>写读往返并检查</h4><div class="dd-q">把 <code>t=[0,1,2]</code>、<code>v=[2.0,3.1,3.9]</code> 保存为两列文本再读回，验证一致。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>np.savetxt('d.txt', np.column_stack((t, v)), fmt='%.6g')</code>。</li><li><code>t2, v2 = np.loadtxt('d.txt').T</code>。</li><li><code>np.testing.assert_allclose(v2, v, rtol=1e-6)</code>，容差与保存精度匹配。</li></ol></div><div class="dd-a"><strong>结果</strong> 往返后数据在 <code>1e-6</code> 相对精度内一致；<code>fmt='%.3f'</code> 就要把容差放宽到 <code>1e-3</code>。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>含误差棒的数据图</h4><div class="dd-q">已知 v 的不确定度 σ=0.1，画带误差棒的数据点并叠加线性拟合。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>ax.errorbar(t, v, yerr=0.1, fmt='o', capsize=3, label='data')</code>。</li><li>拟合：<code>m, b = np.polyfit(t, v, 1)</code>，取一组密集 <code>tt</code> 画线 <code>ax.plot(tt, m*tt+b, label='fit')</code>。</li><li>轴标签带单位，图例区分数据与模型。</li></ol></div><div class="dd-a"><strong>结果</strong> 对数据 (0,2.0),(1,3.1),(2,3.9) 拟合得 <code>m=0.95, b=2.05</code>。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>完整小实验</h4><div class="dd-q">给定一个未知格式的文本文件，每行 <code>时间 速度</code>，其中可能有空行与注释行。读取、清洗并画图。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>逐行读取，<code>strip()</code> 后跳过空行与以 <code>#</code> 开头的行。</li><li>对剩下的行 <code>split()</code> 并转 <code>float</code>，收集到两个列表，再转 ndarray。</li><li>对转换失败的行记录行号而不是直接丢弃，便于排查。</li><li>作图并保存；同时 <code>print(len(t))</code> 确认行数。</li></ol></div><div class="dd-a"><strong>结果</strong> 清洗逻辑要显式写出来；悄悄吞掉脏数据是实验分析中的常见错误来源。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>savetxt/loadtxt 的参数；读回数据的形状；根据数据写出绘图代码。</li></ul>
+<h4>易错点提醒</h4><ul><li>把 <code>loadtxt</code> 读回的二维数组直接当两个变量使用，忘了 <code>.T</code>。</li><li>文件路径与当前工作目录不一致。</li></ul>
+<h4>如何复习</h4><ul><li>重写一次完整的「保存—读回—画图」，每一步打印 <code>.shape</code>。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>对应讲义 C11（文件）与 C12（绘图）；Tutorial 6 的拟合用到这里读进来的数据。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+<footer class="source">
         <p>课程导出对照文件 <code>tut-5.html</code></p>
 
       </footer>

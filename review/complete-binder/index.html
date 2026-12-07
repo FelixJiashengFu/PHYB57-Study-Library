@@ -37,6 +37,7 @@
     @media(max-width:680px){.wrap{width:min(100% - 28px,610px)}header{padding:27px 0 49px}.eyebrow{margin-top:45px}.section-head{display:block}.count{display:block;margin-top:4px}.cards{grid-template-columns:1fr}.card{min-height:auto}}
     @media(prefers-reduced-motion:reduce){.card{transition:none}}
   .files{display:grid;gap:12px;margin:0 0 28px}.file{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:15px 18px}.file b{font-size:15px}.file small{display:block;color:var(--muted);font-size:12px;margin-top:2px;word-break:break-all}.btns a{display:inline-block;margin-left:8px;color:var(--cyan);font-size:13px;font-weight:800}.viewer{width:100%;height:80vh;border:1px solid var(--line);border-radius:13px;background:#fff}.back{color:var(--cyan);font-size:13px;font-weight:800}</style>
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <header><div class="wrap">
@@ -51,7 +52,25 @@
     <div class="files"><div class="file"><div><b>全部资料合订本 PDF（253 页，约 33 MB）</b><small>PHYB57_全部资料合订本_2026-11-13.pdf</small></div><span class="btns"><a href="./PHYB57_%E5%85%A8%E9%83%A8%E8%B5%84%E6%96%99%E5%90%88%E8%AE%A2%E6%9C%AC_2026-11-13.pdf" target="_blank" rel="noopener">在线打开</a><a href="./PHYB57_%E5%85%A8%E9%83%A8%E8%B5%84%E6%96%99%E5%90%88%E8%AE%A2%E6%9C%AC_2026-11-13.pdf" download>下载</a></span></div></div>
     <iframe class="viewer" src="./PHYB57_%E5%85%A8%E9%83%A8%E8%B5%84%E6%96%99%E5%90%88%E8%AE%A2%E6%9C%AC_2026-11-13.pdf" title="全部资料合订本 PDF（253 页，约 33 MB）"></iframe>
     <p class="note">PDF 按原文件保留；如果上方预览没有显示（部分手机浏览器不支持内嵌 PDF），点「在线打开」即可。</p>
-  </main>
+  <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>全部资料合订本 · 使用指南</span></h2>
+<h3>1 · 合订本使用路线（体积较大，约 33 MB）</h3>
+<p>合订本把全部讲义、习题课与模拟卷合在一个 PDF，适合离线刷题；但一次翻完没有效率。推荐按「错题驱动」使用：</p>
+<ol><li>先做模拟卷（限时），标出做错与犹豫的题。</li><li>按错题所属的章节回到合订本相应部分精读，而不是从头读。</li><li>把每个错题归因到：概念不清 / 公式记错 / 粗心 / 时间不够，写在错题本里。</li><li>一周后只重做错题。</li></ol>
+<h3>2 · 一周冲刺计划（参考）</h3>
+<ul><li>Day 1–2：C1–C5、Tutorial 1–3（语法与流程）。</li><li>Day 3：C8、C9（复杂度与浮点）。</li><li>Day 4：C11、C12、Tutorial 5（文件与绘图）。</li><li>Day 5：C16、C17、Tutorial 6（拟合与插值）。</li><li>Day 6：C19–C21、Tutorial 7（求根、微分、积分）。</li><li>Day 7：模拟卷 + 查漏。若覆盖 C22–C23，请追加 Day 8 学习 ODE。</li></ul>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>分配时间</h4><div class="dd-q">100 分钟考试，题量 5 道大题。如何分配？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>先 5 分钟浏览，估计每题难度。</li><li>按分值比例分配，每题预留 3–5 分钟检查。</li><li>遇到卡住超过 10 分钟的小问，先跳过并标记。</li></ol></div><div class="dd-a"><strong>结果</strong> 例：每题约 17 分钟，最后留 10 分钟检查。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>错题归因表</h4><div class="dd-q">做错「用 <code>%</code> 判断负数奇偶」，如何记录？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>现象：<code>-3 % 2 == 1</code> 误以为是 −1。</li><li>原因：把 C 语言的行为带进了 Python（概念）。</li><li>对策：记住 <code>a == (a//b)*b + a%b</code> 且 <code>%</code> 与除数同号；做 3 道变式。</li></ol></div><div class="dd-a"><strong>结果</strong> 错题记录三栏：现象、原因、对策。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>模拟考后的诊断</h4><div class="dd-q">一次模拟得分：Python 80%，数值方法 50%。下周怎么分配 10 小时？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>弱项优先：数值方法 6 小时，Python 2 小时，综合 2 小时。</li><li>数值方法细分：先 C16/C17（手算），再 C19–C21（公式和阶数）。</li><li>每天末尾 20 分钟复盘，把当天错题写入错题本。</li></ol></div><div class="dd-a"><strong>结果</strong> 把时间花在最大的缺口上，而不是平均分配。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>合订本涵盖 C1–C21、Tutorial 1–9 与模拟卷。</li></ul>
+<h4>易错点提醒</h4><ul><li>只读不做题。</li></ul>
+<h4>如何复习</h4><ul><li>把一份模拟卷当作真考卷，限时完成。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>Crib Sheet、速查表。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+</main>
   <footer><div class="wrap">PHYB57 Study Library · 复习（Review）</div></footer>
 </body>
 </html>

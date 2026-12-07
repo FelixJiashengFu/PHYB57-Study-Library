@@ -7,6 +7,7 @@
   <title>PHYB57 C16 · 最小二乘回归</title>
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <a class="skip-link" href="#reading">跳到讲解</a>
@@ -29,7 +30,7 @@
       <ol><li><a href="#section-1">用设计矩阵写出拟合</a></li>
 <li><a href="#section-2">对数线性化会改变误差尺度</a></li>
 <li><a href="#section-3">用留出点判断过拟合</a></li>
-<li><a href="#section-4">自测</a></li></ol>
+<li><a href="#section-4">自测</a></li><li><a href="#deep-dive">深度讲解与学习指导</a></li></ol>
     </nav>
     <article aria-label="最小二乘回归">
 <h2 id="section-1">用设计矩阵写出拟合</h2>
@@ -103,7 +104,37 @@ Degree 6: train RMSE=0.0000, holdout RMSE=0.4279</pre>
 <h2 id="section-4">自测</h2>
 <p>把设计矩阵的常数列复制一遍。此时秩保持 2，三列系数之间可分摊同一截距。再把数据改为乘性噪声，比较对数与直接拟合在两种误差尺度下的表现。</p>
 
-      <footer class="source">
+      <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>C16 · 最小二乘回归</span></h2>
+<h3>1 · 正规方程是怎么来的</h3>
+<p>给定数据 <code>(xᵢ, yᵢ)</code> 与对系数线性的模型 <code>y ≈ Σⱼ αⱼ φⱼ(x)</code>，设计矩阵 <code>Aᵢⱼ = φⱼ(xᵢ)</code>。要最小化残差平方和 <code>S(α) = ‖Aα − y‖²</code>。对 α 求梯度并令其为零：<code>∇S = 2Aᵀ(Aα − y) = 0</code>，得<strong>正规方程</strong> <code>AᵀA α = Aᵀy</code>。它的几何含义是：残差向量 <code>r = y − Aα</code> 与 A 的每一列正交（<code>Aᵀr = 0</code>），即 <code>Aα</code> 是 y 在 A 的列空间上的<strong>正交投影</strong>。</p>
+<p>对直线 <code>y = m x + b</code>，求解结果为 <code>m = Sₓᵧ / Sₓₓ</code>，<code>b = ȳ − m x̄</code>，其中 <code>Sₓᵧ = Σ(xᵢ−x̄)(yᵢ−ȳ)</code>，<code>Sₓₓ = Σ(xᵢ−x̄)²</code>。因此拟合线一定穿过重心 <code>(x̄, ȳ)</code>，残差之和为 0（只要模型含常数项）。</p>
+<h3>2 · 为什么用 lstsq 而不是直接解 AᵀAα = Aᵀy</h3>
+<p>条件数满足 <code>cond(AᵀA) = cond(A)²</code>。如果 <code>cond(A) = 10⁸</code>，正规方程的条件数就是 <code>10¹⁶</code>，已经逼近双精度极限（C9），解会失去几乎全部有效数字。<code>np.linalg.lstsq</code> 用 SVD/QR 直接处理 A，避免了平方。多项式阶数高、x 范围大时 <code>x^k</code> 各列接近线性相关，是典型的病态例子。</p>
+<h3>3 · 误差度量与诊断</h3>
+<ul><li><strong>SSE</strong> = Σrᵢ²；<strong>残差标准误差</strong> <code>s = √(SSE/(n−p))</code>，n 是点数，p 是参数个数。</li><li><strong>R²</strong> = 1 − SSE/SST，其中 <code>SST = Σ(yᵢ−ȳ)²</code>；它只说明「比用平均值好多少」，不说明模型正确。</li><li>直线斜率的标准误差 <code>SE(m) = s/√Sₓₓ</code>：x 取得越分散（Sₓₓ 越大），斜率越确定。</li><li><strong>残差图</strong>：残差对 x 作图应当像随机噪声；出现弯曲（U 形）说明模型缺项，出现喇叭形说明噪声随 x 变化，应考虑加权。</li></ul>
+<h3>4 · 线性化与过拟合</h3>
+<p>对 <code>y = a e^{−kt}</code> 取对数得 <code>ln y = ln a − kt</code>，可以用直线拟合。但这<strong>改变了被最小化的量</strong>：对数空间里各点权重相同，等价于在原空间假设相对误差恒定，对小 y 的点格外敏感；原尺度的直接非线性拟合 <code>curve_fit</code> 则最小化绝对误差。要用哪一种，取决于噪声的真实形态。多项式阶数升高，训练误差必然下降，但在<strong>留出数据</strong>上可能飙升（过拟合）。用留出点或交叉验证选阶数，而不是看 R²。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>最小二乘就像在一群散落的钉子之间拉一根橡皮筋：每颗钉子（数据点）按偏离距离的平方来拉动，橡皮筋停在合力平衡处。残差和与残差图是检验这根橡皮筋「拉得公不公平」的体检。</div></aside>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>手算直线拟合与 R²</h4><div class="dd-q">数据 (1,2)、(2,3)、(3,5)、(4,4)。求拟合直线、残差、R² 与斜率的标准误差。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>均值 <code>x̄=2.5, ȳ=3.5</code>。</li><li><code>Sₓᵧ = (−1.5)(−1.5)+(−0.5)(−0.5)+(0.5)(1.5)+(1.5)(0.5) = 2.25+0.25+0.75+0.75 = 4</code>；<code>Sₓₓ = 2.25+0.25+0.25+2.25 = 5</code>。</li><li><code>m = 4/5 = 0.8</code>，<code>b = 3.5 − 0.8×2.5 = 1.5</code>。</li><li>残差 <code>y − (0.8x+1.5)</code>：−0.3、−0.1、1.1、−0.7，和为 0（验证正交性）。</li><li><code>SSE = 0.09+0.01+1.21+0.49 = 1.8</code>；<code>SST = 2.25+0.25+2.25+0.25 = 5</code>；<code>R² = 1−1.8/5 = 0.64</code>。</li><li><code>s = √(1.8/2) = 0.949</code>；<code>SE(m) = 0.949/√5 = 0.424</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>y = 0.8x + 1.5</code>，<code>R²=0.64</code>，斜率 <code>0.80 ± 0.42</code>。斜率误差较大，因为只有 4 个点且噪声明显。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>过原点的拟合与设计矩阵</h4><div class="dd-q">数据 (1,2.1)、(2,3.9)、(3,6.2)，拟合 <code>y = kx</code>（无截距）。与带截距的直线比较。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>设计矩阵只有一列 <code>A = [1, 2, 3]ᵀ</code>，正规方程 <code>AᵀA k = Aᵀy</code>。</li><li><code>AᵀA = 1+4+9 = 14</code>；<code>Aᵀy = 2.1+7.8+18.6 = 28.5</code>；<code>k = 28.5/14 = 2.0357</code>。</li><li>残差：2.1−2.036=0.064，3.9−4.071=−0.171，6.2−6.107=0.093，和为 −0.014，<strong>不再为 0</strong>（没有常数项就没有该性质）。</li><li>对比带截距的 <code>np.polyfit</code>：斜率 2.05、截距 −0.033，两种模型差异小；是否应强制过原点取决于物理：y=0 时 x 一定为 0 吗？</li></ol></div><div class="dd-a"><strong>结果</strong> <code>k ≈ 2.036</code>。选模型要靠物理理由，而不是「哪个残差更小」（多一个参数残差必不增）。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>指数衰减：对数拟合 vs 直接拟合</h4><div class="dd-q">数据 t=0,1,2,3；y=10, 6.1, 3.5, 2.2。拟合 <code>y = a e^{−kt}</code>，比较两种方法。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>线性化：<code>ln y = 2.3026, 1.8083, 1.2528, 0.7885</code>，对 t 做直线拟合：斜率 <code>−0.5098</code>，截距 <code>2.3027</code>。</li><li>所以 <code>k = 0.510</code>，<code>a = e^{2.3027} = 10.00</code>。</li><li>直接拟合 <code>curve_fit(a e^{−kt}, p0=(10,0.5))</code>：<code>a = 10.02, k = 0.511</code>。</li><li>原尺度 SSE：直接拟合 0.0209，对数拟合 0.0214。直接拟合在它自己的目标上必然更小，但差别极小，因为噪声小。</li><li>噪声变大或有接近 0 的 y 值时两者会明显不同，这时要根据误差模型（加性还是乘性）选择。</li></ol></div><div class="dd-a"><strong>结果</strong> 两种方法结果几乎一致：<code>a≈10, k≈0.51</code>。<strong>能用 curve_fit 时要给 p0 初值</strong>，否则可能收敛到错误的局部解。</div></div>
+<pre class="dd-code" tabindex="0"><code>import numpy as np
+from scipy.optimize import curve_fit
+t = np.array([0, 1, 2, 3.]); y = np.array([10, 6.1, 3.5, 2.2])
+slope, icpt = np.polyfit(t, np.log(y), 1)
+popt, pcov = curve_fit(lambda t, a, k: a*np.exp(-k*t), t, y, p0=(10, 0.5))
+print(np.exp(icpt), -slope, popt, np.sqrt(np.diag(pcov)))   # pcov 给出参数标准误差</code></pre>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>正规方程的推导与「残差 ⟂ 列空间」；手算小数据的直线拟合；R² 与残差图的解读；线性化 vs 直接拟合；过拟合与留出集。</li></ul>
+<h4>易错点提醒</h4><ul><li>用高 R² 证明模型正确（高阶多项式 R² 总是更高）。</li><li>对 y ≤ 0 的数据取对数。</li><li>把 <code>np.polyfit</code> 返回的系数顺序弄反（最高次在前）。</li><li>用 AᵀA 显式求逆。</li></ul>
+<h4>如何复习</h4><ul><li>用 4 个点手算一次直线拟合，并用 <code>np.polyfit</code> 对照。</li><li>做 Tutorial 6 与 PS2 第 3 题，把残差图的每个形状配上「可能的原因」。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C9 解释了正规方程条件数平方的危害。</li><li>C17 的插值要求通过每个点，最小二乘不要求；两者是「拟合 vs 插值」的对比。</li><li>C19 的非线性最小二乘（Gauss–Newton）用的就是本章的线性最小二乘做内层。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+<footer class="source">
         <p>课程导出对照文件 <code>PHYB57_C16_1.pdf、PHYB57_C16_2.pdf</code></p>
         <p><a href="../../tutorials/tutorial-6-least-squares/practice.html">Tutorial 6 · 回归与残差诊断</a></p>
       </footer>

@@ -7,6 +7,7 @@
   <title>PHYB57 Tutorial 9 · 边值问题实验</title>
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <a class="skip-link" href="#reading">跳到讲解</a>
@@ -31,7 +32,7 @@
 <li><a href="#section-2">实验一 · 根据右端误差找左端斜率</a></li>
 <li><a href="#section-3">实验二 · 在网格上解非线性方程组</a></li>
 <li><a href="#section-4">实验三 · 配点法与交叉验证</a></li>
-<li><a href="#section-5">自测</a></li></ol>
+<li><a href="#section-5">自测</a></li><li><a href="#deep-dive">深度讲解与学习指导</a></li></ol>
     </nav>
     <article aria-label="边值问题实验">
 <h2 id="section-1">给热杆加一个非线性项</h2>
@@ -164,7 +165,24 @@ plt.show()</code></pre>
 </ol>
 <p><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_bvp.html">SciPy solve_bvp 文档</a></p>
 
-      <footer class="source">
+      <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>Tutorial 9 · 边值问题实验</span></h2>
+<h3>1 · 为什么要用多种方法交叉验证</h3>
+<p>非线性边值问题没有解析解，一个方法给出的数没有对照就无从判断对错。所以这份习题课把同一个问题用打靶、有限差分、配点法各解一遍，再用<strong>网格加密</strong>检查结果是否收敛：如果三种方法在细网格下一致，并且误差随 h 按预期阶数缩小，才可信。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>三个独立的测量员各自量同一堵墙，数字对得上才放心。方法之间的差异不是「谁对谁错」，而是在告诉你不确定性在哪里。</div></aside>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>单个内部节点的非线性方程</h4><div class="dd-q"><code>y'' = y²，y(0)=0，y(1)=1</code>，N=2（h=0.5），一个未知 y₁。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>(0 − 2y₁ + 1)/0.25 = y₁²</code> → <code>y₁² + 8y₁ − 4 = 0</code>。</li><li>取正根：<code>y₁ = −4 + √20 = 0.4721</code>。</li><li>牛顿检查：<code>F(y) = y²+8y−4</code>，从 0.5 出发，<code>F=0.25，F'=9，y = 0.5 − 0.0278 = 0.4722</code>，一步已很接近。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>y(0.5) ≈ 0.4721</code>（粗网格）。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>网格加密验证二阶收敛</h4><div class="dd-q">继续上题，取 N=2、4、8、16，<code>y(0.5)</code> 的数值解依次为 0.47214、0.46848、0.46750、0.46725。估计收敛阶。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>相邻差：<code>0.47214−0.46848 = 3.66×10⁻³</code>，<code>0.46848−0.46750 = 9.8×10⁻⁴</code>，<code>0.46750−0.46725 = 2.5×10⁻⁴</code>。</li><li>比值 <code>3.66/0.98 = 3.75</code>，<code>0.98/0.25 = 3.93</code>，趋近 4。</li><li>所以阶数 <code>p = log₂ 4 = 2</code>，与二阶中心差分一致。</li><li>外推估计：真值 ≈ <code>0.46725 − 2.5×10⁻⁴/3 ≈ 0.46717</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> 二阶收敛，真值约 0.4672。无需解析解，只靠网格序列就能判断阶数（自收敛检验）。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>打靶法的残差函数</h4><div class="dd-q">对同一问题，设 <code>y(0)=0，y'(0)=s</code>，积分到 x=1，定义 <code>g(s) = y(1; s) − 1</code>。如何用 <code>brentq</code> 求解？有哪些风险？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>写函数 <code>shoot(s)</code>：用 <code>solve_ivp</code> 解 <code>[y, y'] ' = [y', y²]</code>，返回 <code>y_end − 1</code>。</li><li>先扫描 s∈[0,3]，找到 g 变号的区间（<code>g(0) = −1 &lt; 0</code>，足够大的 s 会使 g&gt;0）。</li><li>对括号区间调用 <code>brentq(shoot, s_lo, s_hi, xtol=1e-10)</code>，并要求 IVP 的 <code>rtol</code> 更严（例如 1e-10），否则 IVP 误差会污染根。</li><li>风险：<code>y''=y²</code> 正解会爆破，s 太大时积分在 x&lt;1 就发散，必须在残差函数里捕获 <code>solve_ivp</code> 失败；多解时需要不同括号找各自的根。</li></ol></div><div class="dd-a"><strong>结果</strong> 打靶法把 BVP 变成「求根 + IVP」，实现简单，但对爆破与敏感性要防守。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>写出差分方程组并描述牛顿迭代；解释三种方法的取舍；用网格序列判断收敛阶。</li></ul>
+<h4>易错点提醒</h4><ul><li>不同方法的容差设置不一致，导致比较无意义。</li><li>牛顿法初值取成全零而雅可比奇异。</li></ul>
+<h4>如何复习</h4><ul><li>自己改一个非线性项（如 <code>y''=sin y</code>），用三种方法求解并比较。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>对应讲义 C23；C19 的牛顿法在这里以向量形式出现。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+<footer class="source">
         <p>课程导出对照文件 <code>tut-9.html</code></p>
         <p><a href="../../lectures/chapter-23-ode-boundary-value-problems/index.html">C23 · 常微分方程边值问题</a> · <a href="../../tutorials/tutorial-8-ode-initial-value-problems/index.html">Tutorial 8 · 初值问题实验</a></p>
       </footer>

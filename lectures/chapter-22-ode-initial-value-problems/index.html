@@ -7,6 +7,7 @@
   <title>PHYB57 C22 · 常微分方程初值问题</title>
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <a class="skip-link" href="#reading">跳到讲解</a>
@@ -31,7 +32,7 @@
 <li><a href="#section-2">欧拉与梯形法</a></li>
 <li><a href="#section-3">预测–校正与 Runge–Kutta</a></li>
 <li><a href="#section-4">自适应步长、刚性与求解器选择</a></li>
-<li><a href="#section-5">自测</a></li></ol>
+<li><a href="#section-5">自测</a></li><li><a href="#deep-dive">深度讲解与学习指导</a></li></ol>
     </nav>
     <article aria-label="常微分方程初值问题">
 <h2 id="section-1">从方程写出初值问题</h2>
@@ -147,7 +148,28 @@ BDF: max error 2.06e-07, RHS calls 514</pre>
 <p>第一问中，<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x0007C;</mo><mn>1</mn><mo>&#x02212;</mo><mn>5</mn><mi>h</mi><mo stretchy="false">&#x0007C;</mo><mo>&#x0003C;</mo><mn>1</mn></mrow></math></span> 等价于 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>0</mn><mo>&#x0003C;</mo><mi>h</mi><mo>&#x0003C;</mo><mn>0.4</mn></mrow></math></span>。<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>0.3</mn></mrow></math></span> 的放大因子是 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02212;</mo><mn>0.5</mn></mrow></math></span>，所以符号逐步交替。第二问中，能量漂移减弱，梯形法仍保持该线性振子的能量。第三问中，输出采样密度可变，给定相同容差时内部步长选择通常相同。</p>
 <p><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html">SciPy solve_ivp 文档</a></p>
 
-      <footer class="source">
+      <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>C22 · 初值问题、Runge–Kutta 与刚性</span></h2>
+<h3>1 · 从方程到时间步进</h3>
+<p>初值问题 <code>y' = f(t, y)，y(t₀) = y₀</code>。高阶方程化为一阶方程组：令 <code>x'' = −ω²x</code>，取状态 <code>u = [x, v]</code>，则 <code>u' = [v, −ω²x]</code>。所有时间步进方法都是同一个想法：用已知的 yₙ 估计 <code>yₙ₊₁ = yₙ + ∫ f dt</code> 里的积分，对应 C21 的各种求积规则。<strong>显式欧拉</strong>：<code>yₙ₊₁ = yₙ + h f(tₙ, yₙ)</code>（矩形，一阶）；<strong>隐式欧拉</strong>：<code>yₙ₊₁ = yₙ + h f(tₙ₊₁, yₙ₊₁)</code>（需要解方程，一阶，无条件稳定）；<strong>梯形/Heun</strong>：取两端斜率平均（二阶）；<strong>RK4</strong>：一步用四个斜率加权 <code>(k₁+2k₂+2k₃+k₄)/6</code>（四阶，对应 Simpson）。</p>
+<h3>2 · 误差：局部与全局</h3>
+<p>局部截断误差是「一步」的误差，p 阶方法为 <code>O(h^{p+1})</code>；走 <code>T/h</code> 步累积后，全局误差为 <code>O(h^p)</code>。所以 h 减半，欧拉误差减半、Heun 缩小为 1/4、RK4 缩小为 1/16。判断实现是否正确，最有效的办法就是做<strong>收敛实验</strong>：算出 <code>log₂(E(h)/E(h/2))</code> 与理论阶数比较。</p>
+<h3>3 · 稳定性与刚性</h3>
+<p>测试方程 <code>y' = −λy</code>（λ&gt;0），精确解单调衰减。显式欧拉给出 <code>yₙ₊₁ = (1 − λh) yₙ</code>，只有 <code>|1−λh| &lt; 1</code>，即 <code>h &lt; 2/λ</code> 才不发散；当 <code>1/λ &lt; h &lt; 2/λ</code> 时虽然稳定但会振荡。隐式欧拉 <code>yₙ₊₁ = yₙ/(1+λh)</code> 对任何 h 都衰减。<strong>刚性（stiff）</strong>问题含有快慢差距很大的时间尺度：快成分很快衰减完，但显式方法为了稳定仍被迫用极小的 h。此时应选隐式方法（<code>Radau</code>、<code>BDF</code>、<code>LSODA</code>），而不是更高阶的显式方法。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>显式法像「只看脚下就迈下一步」，隐式法像「先看下一步落脚点是否稳妥再迈」。走平路都行；走在陡峭窄道（刚性）上，只看脚下的人必须迈极小的步子，而先看落脚点的人可以大步前进。</div></aside>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>欧拉、Heun、RK4 各走一步</h4><div class="dd-q"><code>y' = y, y(0) = 1</code>，h=0.1，各方法一步后的 y(0.1)。精确值 e^{0.1}=1.105170918。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>欧拉：<code>1 + 0.1×1 = 1.1</code>，误差 <code>5.2×10⁻³</code>。</li><li>Heun：预测 1.1，斜率平均 <code>(1 + 1.1)/2 = 1.05</code>，<code>y₁ = 1 + 0.1×1.05 = 1.105</code>，误差 <code>1.7×10⁻⁴</code>。</li><li>RK4：<code>k₁=1，k₂=1.05，k₃=1.0525，k₄=1.10525</code>，<code>y₁ = 1 + 0.1(1+2.1+2.105+1.10525)/6 = 1.1051708</code>，误差 <code>8.5×10⁻⁸</code>。</li><li>走到 t=1：欧拉 <code>1.1¹⁰ = 2.5937</code>，与 e=2.7183 差 0.1245。</li></ol></div><div class="dd-a"><strong>结果</strong> 一步误差：欧拉 5×10⁻³，Heun 2×10⁻⁴，RK4 9×10⁻⁸，阶数越高提升越明显。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>谐振子的能量漂移</h4><div class="dd-q"><code>x''=−ω²x</code>，用显式欧拉，证明能量 <code>E = (v² + ω²x²)/2</code> 每步乘以 <code>(1+ω²h²)</code>。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>一步：<code>xₙ₊₁ = xₙ + h vₙ</code>，<code>vₙ₊₁ = vₙ − hω² xₙ</code>。</li><li><code>vₙ₊₁² + ω²xₙ₊₁² = (vₙ − hω²xₙ)² + ω²(xₙ + hvₙ)² = vₙ² + ω²xₙ² + h²ω²(ω²xₙ² + vₙ²)</code>（交叉项抵消）。</li><li>所以 <code>Eₙ₊₁ = (1+ω²h²)Eₙ</code>。</li><li>例：ω=1，h=0.1：每步增长 1%；走 100 步增长约 <code>1.01^{100} = 2.7</code> 倍，能量几乎翻了 3 倍，轨道螺旋向外。</li></ol></div><div class="dd-a"><strong>结果</strong> 显式欧拉对无阻尼振子的能量单调增加，是「数值不稳定」而非物理现象；RK4 的能量漂移则小得多，辛方法（如 Verlet）几乎不漂移。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>刚性与步长选择</h4><div class="dd-q"><code>y' = −100y, y(0)=1</code>。比较 h=0.05、h=0.01 的显式欧拉与 h=0.05 的隐式欧拉。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>λ=100，显式欧拉稳定条件 <code>h &lt; 2/λ = 0.02</code>。</li><li>h=0.05：放大因子 <code>1 − 5 = −4</code>，<code>yₙ = (−4)ⁿ</code>，10 步后为 <code>4¹⁰ ≈ 10⁶</code>，爆炸且正负交替，而真解 <code>e^{−100t} ≈ 0</code>。</li><li>h=0.01：因子 <code>1−1 = 0</code>，一步就归零，稳定（实际上这时 h=1/λ，刚好）。</li><li>隐式欧拉 h=0.05：因子 <code>1/(1+5) = 0.167</code>，单调衰减，稳定。</li><li>这里「精度」并不要求小步长（解几乎是 0），是稳定性迫使显式法用小 h，这就是刚性。</li></ol></div><div class="dd-a"><strong>结果</strong> 显式 h=0.05 发散；显式 h=0.01 稳定；隐式 h=0.05 稳定。<strong>提示</strong>：<code>solve_ivp(method='RK45')</code> 在刚性问题上会疯狂缩小步长，应换 <code>'Radau'</code>。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>化高阶为一阶方程组；手算 1–2 步欧拉/Heun/RK4；局部与全局误差的阶；稳定区间 <code>h&lt;2/λ</code>；识别刚性并选择求解器。</li></ul>
+<h4>易错点提醒</h4><ul><li>把全局误差阶记成局部误差阶。</li><li>时间点与状态下标错位（一步里的 k₂、k₃ 使用的时间是 <code>t+h/2</code>）。</li><li>对刚性问题盲目换更高阶显式方法。</li></ul>
+<h4>如何复习</h4><ul><li>对 <code>y'=−y</code> 自己写欧拉与 RK4，做 h 减半实验，看误差比是否为 2 与 16。</li><li>同一问题改变 <code>rtol/atol</code>，观察 <code>solve_ivp</code> 的步数变化。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C21：每个 RK 方法对应一个求积公式；C19：隐式方法每步都要解非线性方程（牛顿）；C23：边值问题通过打靶法反复调用本章的初值求解器；PS4 第 2 题实现 RK4。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+<footer class="source">
         <p>课程导出对照文件 <code>PHYB57_C22.pdf</code></p>
         <p><a href="../../tutorials/tutorial-8-ode-initial-value-problems/index.html">Tutorial 8 · 初值问题实验</a> · <a href="../../lectures/chapter-23-ode-boundary-value-problems/index.html">C23 · 常微分方程边值问题</a></p>
       </footer>

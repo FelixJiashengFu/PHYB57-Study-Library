@@ -7,6 +7,7 @@
   <title>PHYB57 Problem Set 2 · 递归、浮点数与回归</title>
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <a class="skip-link" href="#reading">跳到讲解</a>
@@ -29,7 +30,7 @@
       <p>本页章节</p>
       <ol><li><a href="#section-1">1 · 递归复杂度 / Recursive complexity</a></li>
 <li><a href="#section-2">2 · 0.1 的双精度编码 / Binary64 encoding of 0.1</a></li>
-<li><a href="#section-3">3 · 直线、残差与标准误差 / Line fit, residuals, and standard errors</a></li></ol>
+<li><a href="#section-3">3 · 直线、残差与标准误差 / Line fit, residuals, and standard errors</a></li><li><a href="#deep-dive">深度讲解与学习指导</a></li></ol>
     </nav>
     <article aria-label="递归、浮点数与回归">
 <h2 id="section-1">1 · 递归复杂度 / Recursive complexity</h2>
@@ -131,7 +132,28 @@ Intercept=0.54691 ± 0.04851; R²=0.998773</pre>
 <p><strong>中文。</strong> 用残差图检查遗漏的曲率与误差方差是否随 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> 变化。<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow></math></span> 高表示样本内变化解释得多。原始设计矩阵如果秩不足，例如所有 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> 相同，就无法分别估计斜率和截距。</p>
 <p lang="en"><strong>EN.</strong> Inspect residuals for curvature and changing spread. A high <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow></math></span> measures variation explained within the sample. If every predictor value is the same, the design is rank-deficient and slope and intercept cannot be estimated separately.</p>
 
-      <footer class="source">
+      <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>Problem Set 2 · 递归、浮点数与回归</span></h2>
+<h3>1 · 题 1：递归调用次数怎么数</h3>
+<p>设 <code>E(k)</code> 为输入 <code>n = 2^k</code> 的调用次数，规模减半与减为四分之一对应 <code>k−1</code> 与 <code>k−2</code>，基例（k&lt;0）一次调用。于是 <code>C(k) = 1 + C(k−1) + C(k−2)</code>，<code>C(−1) = C(−2) = 1</code>，逐项得 <code>C(0)=3，C(1)=5，C(2)=9，C(3)=15，C(4)=25</code>，与上面输出的 n=16 对应 25 次调用一致。数值部分满足 <code>C(k) = 2F − 1</code>（F 是对应的斐波那契型数，如 F(4)=13，2×13−1=25）。Fibonacci 数按黄金比 <code>φ = 1.618</code> 的幂增长：<code>φᵏ = (2^{log₂φ})ᵏ = n^{log₂φ} = n^{0.694}</code>，所以调用数 <code>O(n^{0.694})</code>，仍是 n 的次线性幂。用顺序迭代只需 <code>k+1 = log₂n + 1</code> 步。</p>
+<h3>2 · 题 2：0.1 的编码</h3>
+<p><code>0.1 = 1.6 × 2⁻⁴</code>，所以符号 0，指数 <code>−4 + 1023 = 1019 = 01111111011₂</code>，小数部分 <code>0.6 = 0.1001 1001 …₂</code>，保留 52 位后下一位及之后超过半个末位，所以末组 <code>1001</code> 进位成 <code>1010</code>。结果 <code>0x3FB999999999999A</code> 比真正的 0.1 稍大，约为 <code>0.1000000000000000055511</code>。</p>
+<h3>3 · 题 3：回归与标准误差</h3>
+<p>设计矩阵 <code>A = [1, x]</code>，<code>s² = SSE/(n−2)</code>，<code>SE(m) = s/√Sₓₓ</code>，<code>SE(b) = s√(1/n + x̄²/Sₓₓ)</code>。中心化 <code>x' = x − x̄</code> 后，两个估计量不再相关，截距变为 <code>x̄</code> 处的预测值，<code>SE = s/√n</code>。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>题 1 是「数步数」，题 2 是「读比特」，题 3 是「读误差」。三题的共同点是：先用公式推出你期待的结果，再让代码验证。若两者不一致，问题通常出在你对公式的理解而不是代码。</div></aside>
+<h3>例题（变式练习）</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>验证 0.1 的指数字段</h4><div class="dd-q">不运行代码，求 0.1 的符号、阶码字段（十进制）。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>0.1 = 1.6×2⁻⁴</code>（因为 1.6/16 = 0.1）。</li><li>符号 0；阶码字段 <code>= −4 + 1023 = 1019</code>。</li><li>对照 <code>0x3FB…</code>：<code>0x3FB = 1019</code> 正好是阶码字段（符号位 0）。</li></ol></div><div class="dd-a"><strong>结果</strong> 阶码字段 1019，十六进制头部 <code>3FB</code>。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>递归次数表</h4><div class="dd-q">对同一递推，列出 k=0..5 的调用次数，并核对 <code>C(k)=2F−1</code>。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>C(−1)=C(−2)=1</code>。</li><li><code>C(0) = 1+1+1 = 3</code>；<code>C(1) = 1+3+1 = 5</code>；<code>C(2) = 1+5+3 = 9</code>；<code>C(3) = 1+9+5 = 15</code>；<code>C(4) = 1+15+9 = 25</code>；<code>C(5) = 1+25+15 = 41</code>。</li><li>返回值 F：1, 1, 2, 3, 5, 8, 13…，对应 F(k)：F(0)=2, F(1)=3, F(2)=5, F(3)=8, F(4)=13, F(5)=21。</li><li><code>2F−1</code>：3, 5, 9, 15, 25, 41 ✓。</li></ol></div><div class="dd-a"><strong>结果</strong> 调用次数 3, 5, 9, 15, 25, 41。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>标准误差手算与中心化</h4><div class="dd-q">沿用 C16 数据 (1,2),(2,3),(3,5),(4,4)：求 <code>SE(b)</code>，再中心化后求截距的标准误差。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>已有 <code>s² = 0.9</code>，<code>s = 0.9487</code>，<code>n=4</code>，<code>x̄ = 2.5</code>，<code>Sₓₓ = 5</code>。</li><li><code>SE(b) = 0.9487 × √(1/4 + 6.25/5) = 0.9487 × √1.5 = 1.162</code>。</li><li>中心化后拟合 <code>y = m(x − 2.5) + b'</code>，<code>b' = ȳ = 3.5</code>，<code>SE(b') = s/√n = 0.9487/2 = 0.474</code>。</li><li>原截距 <code>b = b' − m x̄ = 3.5 − 2 = 1.5</code>，但误差 1.162 比 0.474 大很多：因为从 x=2.5 外推到 x=0 要乘上斜率的不确定度。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>SE(b) = 1.16</code>，中心化后的 <code>SE(b') = 0.47</code>。结论：外推越远，预测越不稳。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>递推式与阶数；浮点编码；回归公式与残差；解释 SE 的含义。</li></ul>
+<h4>易错点提醒</h4><ul><li>把 O(φⁿ) 当成关于输入值 n 的指数，其实输入若是 <code>n=2ᵏ</code>，次数是 n 的幂（见上）。</li><li>忘了 <code>n−2</code> 自由度。</li></ul>
+<h4>如何复习</h4><ul><li>用不同的 k 手算 C(k) 并写出一般公式。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C8（复杂度）、C9（浮点）、C16 / Tutorial 6（回归）。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+<footer class="source">
         <p>原始作业 HTML <code>2 Jiasheng Fu.html</code></p>
         <p><a href="../../lectures/chapter-16-least-squares-regression/practice.html">C16 · 最小二乘回归</a> · <a href="../../tutorials/tutorial-6-least-squares/practice.html">Tutorial 6 · 回归与残差诊断</a></p>
       </footer>

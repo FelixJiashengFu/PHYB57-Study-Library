@@ -7,6 +7,7 @@
   <title>PHYB57 C23 · 常微分方程边值问题</title>
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <a class="skip-link" href="#reading">跳到讲解</a>
@@ -30,7 +31,7 @@
 <li><a href="#section-2">打靶法把边界残差变成求根</a></li>
 <li><a href="#section-3">有限差分与虚拟点</a></li>
 <li><a href="#section-4">用配点法交叉验证</a></li>
-<li><a href="#section-5">稳定性和误差诊断</a></li></ol>
+<li><a href="#section-5">稳定性和误差诊断</a></li><li><a href="#deep-dive">深度讲解与学习指导</a></li></ol>
     </nav>
     <article aria-label="常微分方程边值问题">
 <h2 id="section-1">边界条件放在不同位置</h2>
@@ -144,7 +145,28 @@ plt.show()</code></pre>
 <p>选择算法时分开检查三件事。打靶看末端残差对初始猜值是否敏感。差分看网格分辨率和线性系统的条件数。配点看求解状态、边界残差和解的网格收敛。IVP 的刚性主要反映快慢时间尺度对积分步长的约束，BVP 中的边界层则需要在局部用更细的网格解析。</p>
 <p><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_bvp.html">SciPy solve_bvp 文档</a></p>
 
-      <footer class="source">
+      <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>C23 · 边值问题</span></h2>
+<h3>1 · 边值问题与初值问题的本质区别</h3>
+<p>初值问题的所有条件都给在同一点，可以一路「走下去」；边值问题（BVP）的条件分在两端，例如 <code>y'' = f(x, y, y')，y(a) = α，y(b) = β</code>，答案必须<strong>同时</strong>满足两端，无法单纯向前推进。边值问题可能无解、有唯一解或有无穷多解（例如 <code>y''+y=0, y(0)=0, y(π)=0</code> 有无穷多解 <code>A sin x</code>），所以求解前要先考虑解的存在性。</p>
+<h3>2 · 三种思路</h3>
+<ul><li><strong>打靶法（shooting）</strong>：猜起点斜率 s，当作初值问题积分到 x=b，得残差 <code>g(s) = y(b; s) − β</code>，再用 C19 的求根方法（二分/割线/牛顿）解 <code>g(s)=0</code>。线性问题时 g(s) 是线性函数，割线一步就够。对不稳定问题（解对 s 极敏感）打靶会失败。</li><li><strong>有限差分（finite difference）</strong>：把区间分成 N 段，用 <code>(yᵢ₋₁ − 2yᵢ + yᵢ₊₁)/h²</code> 替代 y''，得到一个关于所有 yᵢ 的（三对角）方程组。线性问题解线性系统，非线性问题用牛顿法。二阶精度 <code>O(h²)</code>。</li><li><strong>配点法（collocation）</strong>：假设解是基函数的组合（如多项式、样条），要求在配点处满足方程和边界条件。<code>scipy.integrate.solve_bvp</code> 就是这种方法，并自适应加密网格。</li></ul>
+<h3>3 · 边界条件的类型</h3>
+<p>Dirichlet：<code>y(a)=α</code>（给值）；Neumann：<code>y'(a)=γ</code>（给斜率/通量）；Robin：<code>αy + βy' = γ</code>。差分格式里 Neumann 条件用<strong>虚拟点</strong>处理：在 x=b 处引入 <code>y_{N+1}</code>，用中心差分 <code>(y_{N+1} − y_{N−1})/(2h) = γ</code> 消去它，得到端点方程。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>打靶法像射箭：先瞄一个角度射出去，看落点与靶心差多少，再修正角度；差分法像一次性把整条绳子的每个结点都钉住，列出所有结点的受力平衡，一起解出来。前者利用 IVP 求解器，后者把整个问题当成一个大方程组。</div></aside>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>有限差分解 y''=2</h4><div class="dd-q"><code>y'' = 2，y(0)=y(1)=0</code>，取 N=4（h=0.25），内部节点 x=0.25, 0.5, 0.75。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>内部节点方程 <code>(yᵢ₋₁ − 2yᵢ + yᵢ₊₁)/h² = 2</code>，右端 <code>2h² = 0.125</code>。</li><li>写成矩阵：<code>[−2 1 0; 1 −2 1; 0 1 −2] y = [0.125, 0.125, 0.125]ᵀ</code>（边界值 0 已代入）。</li><li>解得 <code>y = [−0.1875, −0.25, −0.1875]</code>。</li><li>精确解 <code>y = x² − x</code>：<code>y(0.5) = −0.25</code> ✓。</li><li>二阶差分对次数 ≤ 3 的多项式精确，所以这里与精确解完全一致。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>y(0.25, 0.5, 0.75) = −0.1875, −0.25, −0.1875</code>，与精确解一致。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>线性问题的打靶：一次割线</h4><div class="dd-q"><code>y'' = y，y(0)=0，y(1)=1</code>。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>设初始斜率 s，初值问题 <code>y(0)=0, y'(0)=s</code> 的解为 <code>y = s sinh x</code>。</li><li>残差 <code>g(s) = y(1; s) − 1 = s sinh 1 − 1</code>，关于 s 线性。</li><li>割线：任取 s₀=0（g=−1）、s₁=1（g=sinh1−1=0.1752），一步得 <code>s = s₁ − g₁(s₁−s₀)/(g₁−g₀) = 1 − 0.1752/1.1752 = 0.8509</code>。</li><li>精确 <code>s = 1/sinh 1 = 0.8509</code> ✓。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>y'(0) = 0.8509</code>，解 <code>y = sinh x / sinh 1</code>。线性问题只需 2 次 IVP 求解。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>Neumann 边界与虚拟点</h4><div class="dd-q"><code>y'' = −1，y(0)=0，y'(1)=0</code>，N=2（h=0.5），未知 y₁=y(0.5)、y₂=y(1)。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>精确解 <code>y = x − x²/2</code>（<code>y'' = −1，y'(1)=1−1=0 ✓</code>），所以 <code>y(0.5)=0.375，y(1)=0.5</code>。</li><li>x=0.5：<code>(0 − 2y₁ + y₂)/h² = −1</code> → <code>−2y₁ + y₂ = −0.25</code>。</li><li>x=1（端点）：引入虚拟点 y₃，Neumann 条件 <code>(y₃ − y₁)/(2h) = 0</code> → <code>y₃ = y₁</code>。端点方程 <code>(y₁ − 2y₂ + y₃)/h² = −1</code> → <code>2y₁ − 2y₂ = −0.25</code>。</li><li>两式相加：<code>−y₂ = −0.5</code> → <code>y₂ = 0.5</code>；代回 <code>−2y₁ + 0.5 = −0.25</code> → <code>y₁ = 0.375</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>y(0.5)=0.375, y(1)=0.5</code>，与精确解相同（解是二次函数，格式精确）。非二次问题则会有 <code>O(h²)</code> 误差。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>区分 IVP 与 BVP；用差分写出内部节点方程与矩阵；Neumann 条件的虚拟点处理；打靶中的残差函数；三种方法的优缺点比较。</li></ul>
+<h4>易错点提醒</h4><ul><li>把边界值写进矩阵却忘了移到右端项。</li><li>Neumann 端点只用单侧差分却仍声称二阶精度。</li><li>对非线性问题给不到合理的初始猜测，导致牛顿或打靶不收敛。</li></ul>
+<h4>如何复习</h4><ul><li>把本页例题 1 的 N 改成 8，写代码验证误差；再对非多项式解（如 <code>y''=y</code>）做 N=4, 8, 16 的收敛实验。</li><li>用 <code>solve_bvp</code> 求同一问题，对比结果。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C19：打靶法的核心是求根；C22：打靶要反复调用 IVP 求解器；C20：差分公式是 y'' 的离散；Tutorial 9 用非线性热杆把三种方法做交叉验证。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+<footer class="source">
         <p>课程导出对照文件 <code>PHYB57_C23.pdf</code></p>
         <p><a href="../../tutorials/tutorial-9-ode-boundary-value-problems/index.html">Tutorial 9 · 边值问题实验</a> · <a href="../../lectures/chapter-22-ode-initial-value-problems/index.html">C22 · 常微分方程初值问题</a></p>
       </footer>

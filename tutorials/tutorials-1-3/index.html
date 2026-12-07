@@ -13082,7 +13082,8 @@ div#notebook {
     }
     init_mathjax();
     </script>
-<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style></head>
+<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style><link rel="stylesheet" href="../../assets/study-guide.css">
+</head>
 <body>
 <nav class="library-nav" aria-label="专题导航"><a href="../../index.html">← 返回分类目录</a><a href="./PHYB57_tutorial%201%20and%202%20and%203.ipynb" download>下载可编辑 Notebook</a></nav>
 <main>
@@ -17166,6 +17167,31 @@ lambda</li>
 </div>
 </div>
 </div>
+<!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>Tutorial 1–3 · Python 基础、容器与流程控制</span></h2>
+<h3>1 · 三份习题课的主线</h3>
+<p>Tutorial 1 解决「环境与基础」：Jupyter 的两种单元格（Code / Markdown）、<code>Shift+Enter</code> 运行、变量、字符串和逻辑表达式。Tutorial 2 解决「数据放哪」：list、tuple、set、dict。Tutorial 3 解决「流程怎么写」：分支、循环、推导式与函数。三者对应讲义 C1–C5，建议先做习题课再回到讲义补细节，因为习题课的练习更接近考试的写法。</p>
+<h3>2 · 做 Tutorial 练习的方法</h3>
+<ol><li>先读题，在纸上写出输入、输出和一个小例子的预期结果。</li><li>再写代码；第一版只求正确，别急着缩写。</li><li>每写完一个函数，立刻用 2–3 个例子加 <code>assert</code> 检验，包括边界输入（空列表、0、重复元素）。</li><li>最后对照参考答案，看自己的写法和标准写法的差别：是否更长、是否多余的循环、是否漏了边界。</li></ol>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>set 去重与成员判断</h4><div class="dd-q"><code>list_of_colours = ["red","blue","green","yellow","blue","red"]</code> 里有几种颜色？如何保持原来的顺序去重？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>set(list_of_colours)</code> 去重，<code>len(...)</code> 得 4：red、blue、green、yellow。</li><li>set 无序，若要保持首次出现顺序，用 <code>list(dict.fromkeys(list_of_colours))</code>（字典保持插入顺序）。</li><li>结果 <code>['red','blue','green','yellow']</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> 4 种颜色；保序去重得 <code>['red','blue','green','yellow']</code>。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>dict 管理库存</h4><div class="dd-q">便利店有 soda 7 瓶、chips 3 包。卖出 2 瓶 soda，新进 10 个 gum，求总件数。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>stock = {'soda': 7, 'chips': 3}</code>。</li><li>卖出：<code>stock['soda'] -= 2</code> → 5。</li><li>进货：<code>stock['gum'] = 10</code>（新键直接赋值）。</li><li>总数 <code>sum(stock.values()) = 5 + 3 + 10 = 18</code>。</li><li>安全查询不存在的键：<code>stock.get('candy', 0)</code> 返回 0 而不是 <code>KeyError</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> 总件数 <code>18</code>。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>用 dict + 循环统计词频</h4><div class="dd-q">统计 <code>"to be or not to be"</code> 中每个词出现的次数，并找出出现最多的词。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>words = text.split()</code> 得 6 个词。</li><li>循环计数：<code>for w in words: counts[w] = counts.get(w, 0) + 1</code>。</li><li>得到 <code>{'to':2,'be':2,'or':1,'not':1}</code>。</li><li>最大值：<code>max(counts, key=counts.get)</code> 返回第一个达到最大值的键 <code>'to'</code>；若要列出全部并列者，先取 <code>m = max(counts.values())</code> 再用推导式 <code>[w for w,c in counts.items() if c == m]</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>to</code> 与 <code>be</code> 并列各 2 次。这个模式（<code>get</code> + 累加）在数据处理里极其常见。</div></div>
+<pre class="dd-code" tabindex="0"><code>text = "to be or not to be"
+counts = {}
+for w in text.split():
+    counts[w] = counts.get(w, 0) + 1
+m = max(counts.values())
+assert counts == {"to": 2, "be": 2, "or": 1, "not": 1}
+assert [w for w, c in counts.items() if c == m] == ["to", "be"]</code></pre>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>四种容器的选择与操作；循环 + 条件的组合小程序；函数写法与返回值。</li></ul>
+<h4>易错点提醒</h4><ul><li>把 <code>{}</code> 当成空集合（它是空字典，空集合是 <code>set()</code>）。</li><li><code>list.sort()</code> 原地排序并返回 <code>None</code>，而 <code>sorted()</code> 返回新列表。</li></ul>
+<h4>如何复习</h4><ul><li>每个 Tutorial 的练习重新独立做一遍，遮住答案。</li><li>把常见操作整理到 Python 速查表（见 Review）。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>对应讲义 C1–C5；Problem Set 1 直接考查字符串、字典、函数和数组操作。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
 </main>
 </body>
 </html>

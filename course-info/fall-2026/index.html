@@ -7,6 +7,7 @@
   <title>PHYB57 · Fall 2026 课程导览</title>
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <a class="skip-link" href="#reading">跳到导览</a>
@@ -23,7 +24,7 @@
       <li><a href="#tutorials">Tutorial 对照</a></li>
       <li><a href="#jupyter">运行 Notebook</a></li>
       <li><a href="#scope">导出范围</a></li>
-    </ol></nav>
+    <li><a href="#deep-dive">深度讲解与学习指导</a></li></ol></nav>
     <article aria-label="Fall 2026 课程导览">
       <h2 id="route">学习路线</h2>
       <ol>
@@ -86,6 +87,25 @@ python -m notebook</code></pre></div>
       <p>课程导出于 2026 年 12 月 3 日（多伦多时间），包含 18 份讲义 PDF、9 份 Tutorial 网页和 3 个导出工具文件。<code>viewer/course-data.js</code> 提供模块与文件的对应关系，<code>index.html</code> 和 <code>viewer/bundle.js</code> 用于 Canvas 离线浏览。导出中的作业、讨论、测验列表均为空。作业讲解来自单独提供的四份 HTML。</p>
       <p><a href="../syllabus-f24/index.html">查阅 F2024 历史大纲</a></p>
     </article>
-  </main>
+  <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>Fall 2026 课程导览 · 学习地图</span></h2>
+<h3>1 · 课程知识地图：谁依赖谁</h3>
+<p>整门课可以看成一条依赖链：<strong>Python 基础（C1–C5）</strong> → <strong>计算成本与数值表示（C8、C9）</strong> → <strong>数据进出与可视化（C11、C12）</strong> → <strong>建模：回归与插值（C16、C17）</strong> → <strong>数值微积分与求根（C19–C21）</strong> → <strong>微分方程（C22、C23）</strong>。后一层总是用前一层的工具：ODE 的 RK4 借用了积分的求积思想，边值问题的打靶法借用了求根，误差分析借用了浮点知识。</p>
+<h3>2 · 每周怎么学（建议节奏）</h3>
+<ul><li><strong>听课前</strong>：用 10 分钟浏览对应讲义的标题与公式，带着问题上课。</li><li><strong>听课后 24 小时内</strong>：复现讲义里的每一个代码示例，改一个参数看变化。</li><li><strong>习题课</strong>：独立完成，再对照解答；做不出的题标记，周末重做。</li><li><strong>作业前</strong>：先做对应的 Tutorial，再动手写 Problem Set。</li></ul>
+<h3>3 · 各阶段的评估重点</h3>
+<ul><li>Python 基础：读代码预测输出、写小函数、容器与循环。</li><li>数值部分：手算一两步、判断误差阶、解释方法的失败情形、用 NumPy/SciPy 实现。</li><li>综合题：同一数据链上依次用插值、差分、积分（见 Tutorial 7）。</li></ul>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>把一个问题映射到章节</h4><div class="dd-q">「求 e^{−x} = x 的根并估计迭代次数」属于哪一章？需要先学哪些？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>核心是求根 → C19。</li><li>需要 C4/C5（条件与 while）、C9（容差与浮点）。</li><li>对应作业：PS3 第 2 题。</li></ol></div><div class="dd-a"><strong>结果</strong> C19，前置 C4、C5、C9。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>制定两周学习计划</h4><div class="dd-q">你还有两周，尚未学数值部分。给出每天的任务。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>第 1–3 天：C16、Tutorial 6（拟合）；第 4–5 天：C17（插值）。</li><li>第 6–8 天：C19、C20、C21 与 Tutorial 7；第 9 天：PS3 复盘。</li><li>第 10–12 天：C22 与 Tutorial 8；第 13–14 天：C23 与 Tutorial 9、PS4。</li></ol></div><div class="dd-a"><strong>结果</strong> 每个主题「读 → 复现 → 手算 → 习题课 → 作业」。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>判断自己的薄弱点</h4><div class="dd-q">做 PS1–PS4 时，在哪里需要翻阅最多？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>统计每道题你查阅的章节，次数最高的就是薄弱点。</li><li>对薄弱章节做 3 个手算例题（本库每章页面末尾都有）。</li><li>再做对应 Tutorial，一周后重做。</li></ol></div><div class="dd-a"><strong>结果</strong> 把「查资料」的次数当成数据，而不是靠感觉。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>课程是累积式的：后面章节默认你已掌握前面章节。</li></ul>
+<h4>易错点提醒</h4><ul><li>跳过基础章节，直接做数值部分，结果总在语法和浮点处卡住。</li></ul>
+<h4>如何复习</h4><ul><li>期中、期末前各做一次完整的知识地图复盘。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>各章节页面。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+</main>
 </body>
 </html>

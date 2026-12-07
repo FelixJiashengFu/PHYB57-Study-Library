@@ -13082,7 +13082,8 @@ div#notebook {
     }
     init_mathjax();
     </script>
-<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style></head>
+<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style><link rel="stylesheet" href="../../assets/study-guide.css">
+</head>
 <body>
 <nav class="library-nav" aria-label="讲义导航"><a href="../../index.html">← 返回分类目录</a><a href="./PHYB57_C9.ipynb" download>下载可编辑 Notebook</a> · <a href="./PHYB57_C9.pdf" target="_blank" rel="noopener">原版课件 PDF</a> · <a href="./PHYB57_C9_%E4%B8%AD%E6%96%87.pdf" target="_blank" rel="noopener">中文讲解 PDF</a></nav>
 <main>
@@ -13455,6 +13456,32 @@ Smallest subnormal: 5e-324
 </div>
 </div>
 </div>
+<!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>C9 · 进制、双精度浮点数与舍入</span></h2>
+<h3>1 · 进制转换：整数和小数的两种算法</h3>
+<p>十进制整数转二进制：反复除以 2，余数从下往上读。例如 <code>13 = 1101₂</code>（13÷2 余 1，6÷2 余 0，3÷2 余 1，1÷2 余 1）。小数转二进制：反复乘以 2，取整数部分，从上往下读。<code>0.625 → 1.25 → 0.5 → 1.0</code> 取出 1,0,1，所以 <code>0.625 = 0.101₂ = 1/2 + 1/8</code>。只有分母是 2 的幂的有限小数才能被二进制精确表示；<code>0.1</code> 的二进制是无限循环的 <code>0.0001100110011…₂</code>，所以必然被截断。</p>
+<h3>2 · IEEE 754 双精度（binary64）</h3>
+<p>64 位 = 1 位符号 + 11 位指数 + 52 位尾数（mantissa/fraction）。规格化数的值为 <code>(−1)^s × 1.f × 2^(e−1023)</code>，其中隐含的前导 1 让有效数字实际达 53 位二进制，约 15–16 位十进制。<strong>机器精度</strong>（machine epsilon）<code>ε = 2⁻⁵² ≈ 2.22×10⁻¹⁶</code> 是 1 与下一个可表示数之差；单次舍入的相对误差上界是 <code>ε/2</code>。表示范围约 <code>±1.8×10³⁰⁸</code>；超出得 <code>inf</code>，<code>0/0</code> 与 <code>inf−inf</code> 得 <code>nan</code>，而 <code>nan != nan</code>。</p>
+<h3>3 · 舍入误差的三种典型行为</h3>
+<ul><li><strong>表示误差</strong>：0.1 本身就不精确，所以 <code>sum([0.1]*10)</code> 是 <code>0.9999999999999999</code>，不是 1.0。</li><li><strong>吸收（absorption）</strong>：大数加小数，小数被丢掉，<code>1e16 + 1 == 1e16</code>。</li><li><strong>灾难性抵消（catastrophic cancellation）</strong>：两个几乎相等的数相减，有效数字几乎全部丢失，且之后无法恢复。</li></ul>
+<p>相对误差的定义：<code>|x̂−x|/|x|</code>，绝对误差：<code>|x̂−x|</code>。判断「精度够不够」几乎总是看相对误差。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>双精度数就像一把刻度会随量程变化的尺子：靠近 0 的地方刻度极细，数字越大刻度越粗（相邻两个数的间隔约等于 <code>数值 × 2.2×10⁻¹⁶</code>）。所以 1 附近的间隔是 2.2e-16，而 1e16 附近的间隔已经是 2，加 1 就「落在刻度之间」被抹掉了。</div></aside>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>十进制与二进制互转</h4><div class="dd-q">把 13 和 0.625 转成二进制，并把 <code>110.1₂</code> 转回十进制。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>13：13÷2=6 余 1；6÷2=3 余 0；3÷2=1 余 1；1÷2=0 余 1；从下往上 <code>1101₂</code>。</li><li>0.625×2=1.25 取 1；0.25×2=0.5 取 0；0.5×2=1.0 取 1；得 <code>0.101₂</code>。</li><li><code>110.1₂ = 4 + 2 + 0.5 = 6.5</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>13 = 1101₂</code>，<code>0.625 = 0.101₂</code>，<code>110.1₂ = 6.5</code>。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>读出 6.5 的双精度编码</h4><div class="dd-q">写出 6.5 的符号位、指数字段和尾数。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>6.5 = 110.1₂ = 1.101₂ × 2²</code>（小数点左移 2 位）。</li><li>符号 <code>s=0</code>。</li><li>指数字段 <code>e = 2 + 1023 = 1025 = 10000000001₂</code>。</li><li>尾数取小数点后的 <code>101</code>，后面补 49 个 0：<code>1010…0</code>。</li><li>用 <code>struct.pack('&gt;d', 6.5).hex()</code> 验证得 <code>401a000000000000</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>s=0, e=1025, f=0b101000…0</code>，十六进制 <code>0x401A000000000000</code>。因为 6.5 的二进制有限，所以精确可表示。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>灾难性抵消与改写</h4><div class="dd-q">计算 <code>f(x) = (1 − cos x)/x²</code>，x = 10⁻⁸。直接代入得多少？真实值是多少？怎样改写？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>Taylor 展开 <code>1 − cos x = x²/2 − x⁴/24 + …</code>，所以 <code>f(x) → 1/2</code>。</li><li><code>cos(10⁻⁸) = 1 − 5×10⁻¹⁷</code>。而 1 附近的间隔是 2.2×10⁻¹⁶，所以 <code>cos(1e-8)</code> 在双精度里恰好等于 <code>1.0</code>。</li><li>于是分子 <code>1.0 − 1.0 = 0</code>，直接代入得 <code>0.0</code>，相对误差 100%。</li><li>用半角公式 <code>1 − cos x = 2 sin²(x/2)</code>，没有减法，<code>2*sin(x/2)**2/x**2 = 0.5</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> 直接公式得 <code>0.0</code>，改写后得 <code>0.5</code>。<strong>原则</strong>：遇到两个接近的数相减，先做代数改写消除减法。</div></div>
+<pre class="dd-code" tabindex="0"><code>import math, numpy as np
+x = 1e-8
+print((1 - math.cos(x))/x**2, 2*math.sin(x/2)**2/x**2)   # 0.0  0.5
+print(sum([0.1]*10), 1e16 + 1 == 1e16, np.finfo(float).eps)</code></pre>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>手工进制转换；给定 s/e/f 求值；machine epsilon 的含义；识别抵消与吸收并给出改写；<code>==</code> 与 <code>isclose</code>。</li></ul>
+<h4>易错点提醒</h4><ul><li>把「小数点后 15 位」说成精度——准确说法是约 15–16 位<strong>有效数字</strong>。</li><li>认为舍入误差是随机的；它是确定性的，同一计算每次相同。</li><li>把 eps 当成最小正数；最小正规格化数约 2.2e-308。</li></ul>
+<h4>如何复习</h4><ul><li>练 5 道进制转换；用 <code>np.nextafter(x, np.inf) - x</code> 观察不同大小 x 的间隔。</li><li>找出 PS2 第 2 题 0.1 的编码，逐位对照本页的格式。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C20 的数值微分里，h 太小会让抵消误差暴露；C16 里正规方程条件数平方也是舍入误差放大。</li><li>C19 的收敛判据必须使用容差而不是 <code>==</code>。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
 </main>
 </body>
 </html>

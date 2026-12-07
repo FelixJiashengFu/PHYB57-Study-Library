@@ -13082,7 +13082,8 @@ div#notebook {
     }
     init_mathjax();
     </script>
-<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style></head>
+<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style><link rel="stylesheet" href="../../assets/study-guide.css">
+</head>
 <body>
 <nav class="library-nav" aria-label="讲义导航"><a href="../../index.html">← 返回分类目录</a><a href="./PHYB57_C2_%E5%8F%98%E9%87%8F%E4%B8%8E%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84_%E9%80%90%E8%A1%8C%E4%BA%BA%E8%AF%9D%E7%89%88.ipynb" download>下载可编辑 Notebook</a> · <a href="./PHYB57_C2.pdf" target="_blank" rel="noopener">原版课件 PDF</a></nav>
 <main>
@@ -17592,6 +17593,30 @@ Python 循环每转一圈都要做一堆类型检查和对象创建，<strong>�
 </div>
 </div>
 </div>
+<!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>C2 · 变量与数据结构</span></h2>
+<h3>1 · 变量是「标签」，不是「盒子」</h3>
+<p><code>a = [1, 2, 3]</code> 的真实含义是：在内存里创建一个列表对象，再把名字 <code>a</code> 贴到它上面。<code>b = a</code> 只是给<strong>同一个对象</strong>再贴一张标签 <code>b</code>，并没有复制。因此对可变对象（list、dict、set、ndarray）通过任何一个名字修改，所有名字看到的都变了；不可变对象（int、float、str、tuple）不能原地修改，<code>x = x + 1</code> 其实是让名字指向一个新对象。</p>
+<p>复制要显式写：<code>b = a.copy()</code> 或 <code>a[:]</code>（浅复制）。如果列表里还有列表，浅复制只复制外层，内层仍是共享的，需要 <code>copy.deepcopy</code>。可以用 <code>a is b</code>（是否同一对象）和 <code>id(a)</code> 来验证。</p>
+<h3>2 · 序列的下标与切片</h3>
+<p>切片 <code>s[start:stop:step]</code> 是<strong>左闭右开</strong>区间：包含 <code>start</code>，不包含 <code>stop</code>，所以 <code>len(s[i:j]) == j - i</code>。负下标从末尾数起，<code>s[-1]</code> 是最后一个。<code>s[::-1]</code> 是整体反转。下标从 0 开始是因为它表示「距离开头的偏移量」。</p>
+<h3>3 · 容器怎么选</h3>
+<ul><li><strong>list</strong>：有序、可变、允许重复；适合「一串会增减的东西」。</li><li><strong>tuple</strong>：有序、不可变；适合坐标、函数返回多个值（打包/解包）。</li><li><strong>set</strong>：无序、元素唯一，成员判断平均 O(1)；适合去重和集合运算。</li><li><strong>dict</strong>：键 → 值映射，键必须可哈希（不可变）；适合查表和计数。</li><li><strong>ndarray</strong>：同类型、定长、连续存储；适合数值计算，支持向量化与广播。</li></ul>
+<h3>4 · NumPy 的两个关键概念</h3>
+<p><strong>向量化</strong>：<code>v * 2</code>、<code>np.sin(t)</code> 对整个数组一次完成，比 Python 循环快一到两个数量级，因为循环发生在 C 层。<strong>广播（broadcasting）</strong>：形状 <code>(3,1)</code> 的数组与 <code>(1,4)</code> 的数组相加得到 <code>(3,4)</code>。规则是从最后一维对齐，每一维要么相等，要么其中一个是 1。此外，基本切片返回的是<strong>视图（view）</strong>，修改它会改动原数组；布尔索引和花式索引返回的是副本。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>把广播想成「自动把大小为 1 的那一维复制到需要的长度」，但实际并没有真的复制内存，所以既省时间又省空间。</div></aside>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>切片与负下标</h4><div class="dd-q">设 <code>s = "PHYB57 Scientific"</code>，写出 <code>s[2:6]</code>、<code>s[-3:]</code>、<code>s[::-1]</code>。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>给字符编号：P0 H1 Y2 B3 5(4) 7(5) 空格(6) S7 …；<code>s[2:6]</code> 取下标 2,3,4,5。</li><li><code>s[-3:]</code> 从倒数第 3 个取到末尾，即最后三个字符。</li><li><code>s[::-1]</code> 步长为 −1，从末尾走到开头。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>'YB57'</code>、<code>'fic'</code>、<code>'cifitneicS 75BYHP'</code>。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>别名与浅复制陷阱</h4><div class="dd-q">运行 <code>a=[1,2,3]; b=a; b.append(4); c=a.copy(); c[0]=99</code> 后，<code>a</code> 是什么？再解释 <code>m=[[0]*2]*2; m[0][0]=1</code> 的结果。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>b = a</code> 是别名，<code>b.append(4)</code> 在同一个列表上添加，所以 <code>a</code> 变成 <code>[1,2,3,4]</code>。</li><li><code>c = a.copy()</code> 是新列表，改 <code>c[0]</code> 不影响 <code>a</code>。</li><li><code>[[0]*2]*2</code> 把<strong>同一个</strong>内层列表引用了两次，修改 <code>m[0][0]</code> 同时改变 <code>m[1][0]</code>，得到 <code>[[1,0],[1,0]]</code>。</li><li>正确写法：<code>[[0]*2 for _ in range(2)]</code>，每次循环创建新的内层列表。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>a == [1,2,3,4]</code>；<code>m == [[1,0],[1,0]]</code>。修复后 <code>m == [[1,0],[0,0]]</code>。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>NumPy：差分、布尔索引与广播</h4><div class="dd-q">时间 <code>t=[0,1,2,3,4]</code> s，速度 <code>v=[2.0,3.1,3.9,5.2,5.9]</code> m/s。求各区间平均加速度及其平均值，取出速度大于 4 的数据，并说明 <code>(3,1)+(1,4)</code> 的形状。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>区间加速度 <code>np.diff(v)/np.diff(t)</code>：<code>[1.1, 0.8, 1.3, 0.7]</code>（浮点显示可能有尾数误差）。</li><li>平均值 <code>(1.1+0.8+1.3+0.7)/4 = 0.975</code> m/s²。它也等于 <code>(v[-1]-v[0])/(t[-1]-t[0]) = 3.9/4</code>，因为差分求和是望远镜式相消。</li><li>布尔索引：<code>v[v &gt; 4]</code> 先生成布尔数组 <code>[F,F,F,T,T]</code>，再取出 <code>[5.2, 5.9]</code>。</li><li>广播：最后一维 1 与 4 → 4；倒数第二维 3 与 1 → 3；结果形状 <code>(3,4)</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> 平均加速度 <code>0.975</code>；速度大于 4 的是 <code>[5.2, 5.9]</code>；广播结果为 <code>(3,4)</code>。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>切片区间长度、负下标；list 与 tuple、set 与 dict 的区别；浅复制 vs 深复制。</li><li>ndarray 的形状、广播、布尔索引；<code>np.diff</code>、<code>np.linspace</code>、<code>np.arange</code> 的差异（后者端点不一定包含）。</li></ul>
+<h4>易错点提醒</h4><ul><li>对 tuple 做原地修改会触发 <code>TypeError</code>；对 set 做下标取值会报错（无序）。</li><li><code>np.arange(0, 1, 0.1)</code> 的长度在浮点步长下可能出乎意料，需要精确点数时用 <code>np.linspace</code>。</li><li>以为 <code>a[1:3]</code> 对 ndarray 是副本；其实是视图。</li></ul>
+<h4>如何复习</h4><ul><li>对每种容器写出「创建、取值、修改、遍历、判断成员」五个动作，自己造一个例子。</li><li>在 notebook 里用 <code>.shape</code> 和 <code>.dtype</code> 反复检查中间结果。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C5 的循环、推导式会大量遍历这些容器。</li><li>C11 读文件得到的就是字符串和数组。</li><li>C16 的设计矩阵 <code>np.column_stack</code> 依赖对数组形状的熟悉。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
 </main>
 </body>
 </html>

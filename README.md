@@ -91,3 +91,14 @@ C11 的部分文件格式示例另用 `pandas` 和 `h5py`，C12 的地图示例�
 Tutorial 存在 `tutorials/`，上课讲义存在 `lectures/`，作业存在 `assignments/`。复习资料和课程信息分别位于 `review/` 和 `course-info/`。`topics/algorithm-complexity-big-o/` 保留此前分享过的链接。
 
 讲义和原版 Tutorial 的版权归课程作者所有。课程材料的来源范围、重复文件和模块对应关系均在课程导览中标明。
+
+## 深度讲解与学习指导 · Deep dive
+
+每个讲义、习题课、作业、复习与课程导览页面的末尾都新增了「深度讲解与学习指导」板块：
+
+- **深讲**：公式的推导过程、物理/数学直觉与常见误区。
+- **解读**：用生活类比解释抽象概念。
+- **例题**：基础 / 进阶 / 综合三个层次，附完整解题步骤（数值已用 Python 复核）。
+- **学习指导**：常见考点、易错点、复习方法与章节联系。
+
+样式见 [assets/study-guide.css](./assets/study-guide.css)。PDF、Notebook 与原始提交 HTML 保持原样，未做修改。

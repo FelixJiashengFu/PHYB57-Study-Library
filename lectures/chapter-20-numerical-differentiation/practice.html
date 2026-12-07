@@ -7,6 +7,7 @@
   <title>PHYB57 C20 · 数值微分</title>
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <a class="skip-link" href="#reading">跳到讲解</a>
@@ -28,7 +29,7 @@
       <p>本页章节</p>
       <ol><li><a href="#section-1">差分的方向与误差阶</a></li>
 <li><a href="#section-2">小步长与噪声的两种限制</a></li>
-<li><a href="#section-3">自测</a></li></ol>
+<li><a href="#section-3">自测</a></li><li><a href="#deep-dive">深度讲解与学习指导</a></li></ol>
     </nav>
     <article aria-label="数值微分">
 <h2 id="section-1">差分的方向与误差阶</h2>
@@ -104,7 +105,28 @@ plt.show()</code></pre>
 <h2 id="section-3">自测</h2>
 <p>把噪声的角频率从 36 降到 4，同时把窗口从 31 缩成 9。比较直接和滤波结果与真实导数的偏差。选择窗口时要权衡去噪与保留真实变化。</p>
 
-      <footer class="source">
+      <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>C20 · 数值微分</span></h2>
+<h3>1 · 用 Taylor 展开读出差分公式与误差</h3>
+<p><code>f(x+h) = f + hf' + h²f''/2 + h³f'''/6 + …</code>。移项得前向差分 <code>[f(x+h)−f(x)]/h = f' + hf''/2 + …</code>，误差 <code>O(h)</code>。把 <code>f(x−h)</code> 的展开相减，偶数阶项相消，得中心差分 <code>[f(x+h)−f(x−h)]/(2h) = f' + h²f'''/6 + …</code>，误差 <code>O(h²)</code>。二阶导数 <code>[f(x+h)−2f(x)+f(x−h)]/h²</code> 也是 <code>O(h²)</code>。</p>
+<h3>2 · 截断误差与舍入误差的拉锯</h3>
+<p>总误差 ≈ <code>截断误差 + 舍入误差 ≈ C h² + ε|f|/h</code>（中心差分）。h 减小，前者按 h² 下降，后者按 1/h 上升（C9：两个相近的数相减）。最优 h 在两者相等处：令导数为零，得 <code>h ≈ (3ε|f|/|f'''|)^{1/3}</code>，量级约 <code>10⁻⁵ ~ 10⁻⁶</code>；前向差分的最优 h 约 <code>√ε ≈ 10⁻⁸</code>，最佳可达精度也只有约 <code>10⁻⁸</code>。所以「h 越小越准」是错的；对 e^x 在 0 点的实测：h=10⁻¹ 误差 1.7×10⁻³，10⁻³ 为 1.7×10⁻⁷，10⁻⁵ 为 1.2×10⁻¹¹，10⁻⁸ 回升到 5×10⁻¹⁰，10⁻¹² 达 3×10⁻⁵。</p>
+<h3>3 · Richardson 外推与噪声</h3>
+<p>若 <code>D(h) = f' + c h² + O(h⁴)</code>，则 <code>[4D(h/2) − D(h)]/3</code> 消去 h² 项，得到四阶精度。真实数据带噪声时，差分会把噪声放大 <code>~σ/h</code> 倍，所以要先平滑再求导（滑动平均、Savitzky–Golay），或者对数据做拟合再对拟合函数求导。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>求导是「放大镜」：它放大函数的细节，也同样放大噪声。步长太大时看不清细节（截断误差），步长太小时则把噪声当成细节（舍入误差/测量噪声）。</div></aside>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>三种差分的比较</h4><div class="dd-q">对 <code>f(x)=x²</code>，在 x=1，h=0.1，分别用前向、后向、中心差分。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>前向：<code>(1.21−1)/0.1 = 2.1</code>。</li><li>后向：<code>(1−0.81)/0.1 = 1.9</code>。</li><li>中心：<code>(1.21−0.81)/0.2 = 2.0</code>。</li><li>精确值 2。前向、后向误差 ±0.1 = h·f''/2；中心对二次函数精确（f'''=0）。</li></ol></div><div class="dd-a"><strong>结果</strong> 前向 2.1，后向 1.9，中心 2.0（精确）。前向与后向的平均就是中心差分。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>验证误差阶</h4><div class="dd-q">对 <code>f=eˣ</code>，x=0，中心差分 h=0.1 与 0.05，求误差比。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>D(0.1) = (e^{0.1}−e^{−0.1})/0.2 = 1.0016675</code>，误差 <code>1.6675×10⁻³</code>，与理论 <code>h²/6 = 1.667×10⁻³</code> 吻合。</li><li><code>D(0.05) = 1.00041672</code>，误差 <code>4.167×10⁻⁴</code>。</li><li>误差比 <code>1.6675×10⁻³ / 4.167×10⁻⁴ = 4.00</code>，说明是 O(h²)：<code>p = log₂ 4 = 2</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> 误差比 ≈ 4，确认二阶。验证阶数的通用方法：<code>p = log₂(E(h)/E(h/2))</code>。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>Richardson 外推与最佳步长</h4><div class="dd-q">用上例的两个 D 值做 Richardson 外推；再估算双精度下的最优 h。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>R = [4 D(0.05) − D(0.1)]/3 = (4×1.00041672 − 1.00166750)/3 = 0.9999998</code>，误差仅 <code>2×10⁻⁷</code>，比原来的 <code>4×10⁻⁴</code> 小三个数量级。</li><li>总误差模型 <code>E(h) = h²/6 + ε/h</code>（对 eˣ 在 0 点，f=f'''=1）。</li><li>令 <code>dE/dh = h/3 − ε/h² = 0</code>，得 <code>h³ = 3ε</code>，<code>h = (3×2.2×10⁻¹⁶)^{1/3} ≈ 8.7×10⁻⁶</code>。</li><li>此时 <code>E ≈ 1.3×10⁻¹¹ + 2.5×10⁻¹¹ ≈ 3.8×10⁻¹¹</code>，与上面实测 h=10⁻⁵ 的 1.2×10⁻¹¹ 同量级。</li></ol></div><div class="dd-a"><strong>结果</strong> 外推后误差约 <code>2×10⁻⁷</code>；最优 h ≈ <code>9×10⁻⁶</code>，最小总误差约 <code>10⁻¹¹</code>。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>用 Taylor 展开推导差分公式并指出阶数；给表格数据手算差分；误差比判断阶数；解释小 h 为什么变差；噪声数据怎么求导。</li></ul>
+<h4>易错点提醒</h4><ul><li>把 <code>np.gradient</code> 的边界点当成同样精度（边界默认一阶）。</li><li>差分结果对应的位置没对齐（前向差分值属于区间 [xᵢ, xᵢ₊₁]，PS3 第 3 题考的就是这个）。</li><li>用 h=1e-15 追求「更精确」。</li></ul>
+<h4>如何复习</h4><ul><li>自己在 e^x 或 sin x 上做 h 从 10⁻¹ 到 10⁻¹⁶ 的误差曲线（log-log），找到 V 形谷底。</li><li>背下三个公式及其误差阶。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C9：舍入误差与抵消；C17：差分可看作对插值多项式求导；C21：积分是微分的逆运算，同样有误差阶；C22：欧拉法的局部截断误差用的是同样的 Taylor 论证。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+<footer class="source">
         <p>课程导出对照文件 <code>PHYB57_C20.pdf</code></p>
         <p><a href="../../tutorials/tutorial-7-numerical-methods/practice.html">Tutorial 7 · 数值方法四步实验</a></p>
       </footer>

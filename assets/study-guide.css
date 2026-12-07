@@ -1,0 +1,43 @@
+/* Deep-dive / study-guide blocks. Self-contained colours so the block looks the same
+   inside both the dark study-notes pages and the light nbconvert exports. */
+.dd {
+  --dd-bg: #0f1c28; --dd-panel: #15283a; --dd-line: #35506a; --dd-text: #eef6fa;
+  --dd-muted: #c2d3dc; --dd-cyan: #86deec; --dd-coral: #ffa990; --dd-green: #9be3b0; --dd-gold: #ffe69a;
+  box-sizing: border-box;
+  max-width: 52rem;
+  margin: 3rem auto 2rem;
+  padding: 1.6rem clamp(1rem, 3vw, 2rem) 1.8rem;
+  background: var(--dd-bg);
+  color: var(--dd-text);
+  border: 1px solid var(--dd-line);
+  border-radius: .9rem;
+  font: 1rem/1.75 Inter, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  text-align: left;
+}
+.dd *, .dd *::before, .dd *::after { box-sizing: border-box; }
+.dd p, .dd li { color: var(--dd-text); }
+.dd a { color: var(--dd-cyan); }
+.dd-title { margin: 0 0 .8rem !important; padding: 0 !important; font-size: 1.55rem !important; line-height: 1.3; color: var(--dd-text) !important; border: 0 !important; }
+.dd-title span { display: block; margin-top: .25rem; font-size: .9rem; font-weight: 500; color: var(--dd-coral); }
+.dd h3 { margin: 2rem 0 .5rem; padding: 0; font-size: 1.2rem; color: var(--dd-cyan); border: 0; }
+.dd h4 { margin: 1rem 0 .35rem; font-size: 1rem; color: var(--dd-gold); }
+.dd p { margin: .65rem 0; }
+.dd ul, .dd ol { padding-inline-start: 1.4rem; margin: .5rem 0; }
+.dd li { margin: .3rem 0; }
+.dd code { padding: .06em .3em; background: var(--dd-panel); color: var(--dd-text); border-radius: .25em; font: .9em ui-monospace, "SF Mono", Consolas, monospace; }
+.dd-code { margin: .9rem 0; padding: .8rem 1rem; overflow-x: auto; background: #0a141d; color: #dbe9f0; border: 1px solid var(--dd-line); border-radius: .6rem; font: .86rem/1.6 ui-monospace, "SF Mono", Consolas, monospace; white-space: pre; }
+.dd-code code { padding: 0; background: none; font: inherit; }
+.dd-box { margin: 1rem 0; padding: .75rem 1rem; border-left: 4px solid var(--dd-cyan); background: var(--dd-panel); border-radius: 0 .55rem .55rem 0; }
+.dd-box > strong { display: block; margin-bottom: .2rem; color: var(--dd-cyan); font-size: .9rem; }
+.dd-warn { border-left-color: var(--dd-coral); }
+.dd-warn > strong { color: var(--dd-coral); }
+.dd-example { margin: 1.2rem 0; padding: .9rem 1.1rem 1rem; background: var(--dd-panel); border: 1px solid var(--dd-line); border-radius: .7rem; }
+.dd-example h4 { margin: .2rem 0 .5rem; font-size: 1.05rem; color: var(--dd-text); }
+.dd-tag { display: inline-block; padding: .05rem .6rem; border-radius: 99px; font-size: .78rem; font-weight: 700; color: #0a1a23; background: var(--dd-green); }
+.dd-example.l2 .dd-tag { background: var(--dd-gold); }
+.dd-example.l3 .dd-tag { background: var(--dd-coral); }
+.dd-q { margin: .3rem 0 .6rem; }
+.dd-steps > strong, .dd-a > strong { color: var(--dd-cyan); }
+.dd-a { margin-top: .6rem; padding: .5rem .8rem; background: #0e2030; border-radius: .5rem; }
+.dd-guide { margin-top: 2rem; padding: .2rem 1rem 1rem; border: 1px dashed var(--dd-cyan); border-radius: .7rem; }
+.dd-guide h3 { margin-top: 1rem; }

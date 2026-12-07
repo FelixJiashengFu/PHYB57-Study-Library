@@ -37,6 +37,7 @@
     @media(max-width:680px){.wrap{width:min(100% - 28px,610px)}header{padding:27px 0 49px}.eyebrow{margin-top:45px}.section-head{display:block}.count{display:block;margin-top:4px}.cards{grid-template-columns:1fr}.card{min-height:auto}}
     @media(prefers-reduced-motion:reduce){.card{transition:none}}
   .files{display:grid;gap:12px;margin:0 0 28px}.file{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:15px 18px}.file b{font-size:15px}.file small{display:block;color:var(--muted);font-size:12px;margin-top:2px;word-break:break-all}.btns a{display:inline-block;margin-left:8px;color:var(--cyan);font-size:13px;font-weight:800}.viewer{width:100%;height:80vh;border:1px solid var(--line);border-radius:13px;background:#fff}.back{color:var(--cyan);font-size:13px;font-weight:800}</style>
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <header><div class="wrap">
@@ -51,7 +52,27 @@
     <div class="files"><div class="file"><div><b>Python 速查表 PDF（1 页）</b><small>PHYB57_Cheat_Sheet.pdf</small></div><span class="btns"><a href="./PHYB57_Cheat_Sheet.pdf" target="_blank" rel="noopener">在线打开</a><a href="./PHYB57_Cheat_Sheet.pdf" download>下载</a></span></div></div>
     <iframe class="viewer" src="./PHYB57_Cheat_Sheet.pdf" title="Python 速查表 PDF（1 页）"></iframe>
     <p class="note">PDF 按原文件保留；如果上方预览没有显示（部分手机浏览器不支持内嵌 PDF），点「在线打开」即可。</p>
-  </main>
+  <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>Python 速查表 · 使用指南</span></h2>
+<h3>1 · Python 速查表怎么用</h3>
+<p>速查表是「回忆提示」，不是「教程」。用法：遮住右边的答案，只看左边的操作名，尝试默写语法；错的条目打钩，第二天再来一次。这就是间隔重复（spaced repetition）。</p>
+<h3>2 · 常见操作的最小例子</h3>
+<pre class="dd-code" tabindex="0"><code>s = "PHYB57"; s[1:3], s.lower(), len(s)      # 切片 / 方法 / 长度
+d = {"a": 1}; d.get("b", 0); "a" in d         # 安全取值 / 键成员
+[x**2 for x in range(5) if x % 2 == 0]       # 推导式 [0, 4, 16]
+import numpy as np; a = np.arange(6).reshape(2, 3); a[:, 1]; a.T</code></pre>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>预测输出</h4><div class="dd-q"><code>[x**2 for x in range(5) if x % 2 == 0]</code> 的结果？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>range(5)</code> 是 0..4。</li><li>保留偶数 0, 2, 4。</li><li>平方得 0, 4, 16。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>[0, 4, 16]</code>。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>NumPy 形状</h4><div class="dd-q"><code>a = np.arange(6).reshape(2,3)</code>，求 <code>a[:,1]</code> 与 <code>a.T.shape</code>。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>a = [[0,1,2],[3,4,5]]</code>。</li><li><code>a[:,1]</code>：所有行的第 1 列 → <code>[1, 4]</code>。</li><li><code>a.T</code> 形状交换 → <code>(3, 2)</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>[1, 4]</code>，<code>(3, 2)</code>。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>找出 bug</h4><div class="dd-q"><code>def f(x, acc=[]): acc.append(x); return acc</code>，说明连续调用 <code>f(1)</code>、<code>f(2)</code> 的结果并修正。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>默认参数在定义时求值一次，所有调用共享同一个列表。</li><li><code>f(1)</code> → <code>[1]</code>；<code>f(2)</code> → <code>[1, 2]</code>。</li><li>修正：<code>acc=None</code>，函数内 <code>if acc is None: acc = []</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> 第二次返回 <code>[1, 2]</code>；用 <code>None</code> 哨兵修复。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>语法速查类题目几乎每次考试都有；本页是最基础的得分点。</li></ul>
+<h4>易错点提醒</h4><ul><li>只看不默写，产生「熟悉感」的错觉。</li></ul>
+<h4>如何复习</h4><ul><li>每天默写一个小节，一周内全覆盖。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C1–C5 与 Tutorial 1–3。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+</main>
   <footer><div class="wrap">PHYB57 Study Library · 复习（Review）</div></footer>
 </body>
 </html>

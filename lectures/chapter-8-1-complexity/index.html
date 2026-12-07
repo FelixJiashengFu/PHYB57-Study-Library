@@ -13082,7 +13082,8 @@ div#notebook {
     }
     init_mathjax();
     </script>
-<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style></head>
+<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style><link rel="stylesheet" href="../../assets/study-guide.css">
+</head>
 <body>
 <nav class="library-nav" aria-label="讲义导航"><a href="../../index.html">← 返回分类目录</a><a href="./PHYB57_C8-1.ipynb" download>下载可编辑 Notebook</a> · <a href="./PHYB57_C8-1.pdf" target="_blank" rel="noopener">原版课件 PDF</a></nav>
 <main>
@@ -13379,6 +13380,26 @@ div#notebook {
 </div>
 </div>
 </div>
+<!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>C8 / C8-1 · 复杂度与性能分析</span></h2>
+<h3>1 · 复杂度进阶：递归与递推式</h3>
+<p>朴素斐波那契 <code>fib(n) = fib(n-1) + fib(n-2)</code> 的调用次数满足 <code>C(n) = 1 + C(n−1) + C(n−2)</code>，<code>C(0)=C(1)=1</code>，得 1, 1, 3, 5, 9, 15, 25, 41, …，大致按黄金比 <code>φ ≈ 1.618</code> 的 n 次方增长，是指数级。加上记忆化（缓存已算过的值）后每个 <code>fib(k)</code> 只算一次，降为 <code>O(n)</code>。这说明<strong>重复子问题</strong>是递归变慢的常见原因。</p>
+<p>分治递归 <code>T(n) = 2T(n/2) + cn</code>：每层总工作量是 <code>cn</code>，共 <code>log₂ n</code> 层，所以 <code>O(n log n)</code>。二分搜索 <code>T(n) = T(n/2) + c</code> 为 <code>O(log n)</code>。</p>
+<h3>2 · 性能分析的工作流</h3>
+<ol><li>先保证正确，再测量，最后才优化。</li><li>用 <code>%timeit</code> 对比候选写法，用 <code>cProfile</code> / <code>%prun</code> 找热点函数，用 <code>%lprun</code>（line_profiler）定位热点行。</li><li>优先改算法（降低阶数），其次改数据结构（list → set/dict），再其次向量化（NumPy），最后才考虑微优化。</li></ol>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>优化的投资回报率排序：换算法 &gt; 换数据结构 &gt; 向量化 &gt; 微调语法。把 O(n²) 改成 O(n log n) 能让 10⁶ 规模的任务从几天变成几秒，而把 <code>x*x</code> 换成 <code>x**2</code> 什么也改变不了。</div></aside>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>数一数 fib 的调用次数</h4><div class="dd-q">求朴素 <code>fib(5)</code> 一共调用多少次函数？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>递推 <code>C(n)=1+C(n−1)+C(n−2)</code>。</li><li><code>C(2)=1+1+1=3</code>，<code>C(3)=1+3+1=5</code>，<code>C(4)=1+5+3=9</code>，<code>C(5)=1+9+5=15</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> 15 次；而记忆化版本只需 6 次不同的计算（n=0..5）。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>用递推式判断阶数</h4><div class="dd-q">判断 (a) <code>T(n)=T(n−1)+n</code>；(b) <code>T(n)=2T(n/2)+n</code>；(c) <code>T(n)=T(n/2)+1</code>。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>(a) 展开 <code>n + (n−1) + … + 1 = n(n+1)/2</code> → <code>O(n²)</code>。</li><li>(b) 每层工作量 n，共 log n 层 → <code>O(n log n)</code>。</li><li>(c) 每层 O(1)，共 log n 层 → <code>O(log n)</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> (a) O(n²)；(b) O(n log n)；(c) O(log n)。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>决定要不要优化</h4><div class="dd-q">一个函数占总运行时间的 90%，将它加速 10 倍；另一个占 10%，加速 1000 倍。总体加速多少？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>Amdahl 定律：总时间 = 未改进部分 + 改进部分 / 加速比。</li><li>方案 A：<code>0.1 + 0.9/10 = 0.19</code>，加速 <code>1/0.19 ≈ 5.3</code> 倍。</li><li>方案 B：<code>0.9 + 0.1/1000 = 0.9001</code>，加速 <code>≈ 1.11</code> 倍。</li></ol></div><div class="dd-a"><strong>结果</strong> 先优化占比高的部分：A 约 5.3×，B 只有 1.11×。这就是为什么要先 profile 再动手。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>Slide 1–6：给代码判断 Big-O、递归递推式、NP 完全问题的概念性问题；Slide 7–9：各 magic command 的用途。</li></ul>
+<h4>易错点提醒</h4><ul><li>把 <code>%timeit</code>（行级）和 <code>%%timeit</code>（整个单元格）混用。</li><li>拿首次运行的时间当结果（缓存、JIT/导入开销会干扰）。</li></ul>
+<h4>如何复习</h4><ul><li>把 Tutorial 4 的六种增长阶表背熟；用 C8 的 profile 方法对自己的 Problem Set 代码测一次。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>与 Tutorial 4 同主题，建议配合阅读；PS2 第 1 题是递归复杂度的直接应用。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
 </main>
 </body>
 </html>

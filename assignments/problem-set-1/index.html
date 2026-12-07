@@ -7,6 +7,7 @@
   <title>PHYB57 Problem Set 1 · Python 基础与几何计算</title>
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <a class="skip-link" href="#reading">跳到讲解</a>
@@ -31,7 +32,7 @@
 <li><a href="#section-2">1B · 长度、子串与分词 / Length, substrings, and tokens</a></li>
 <li><a href="#section-3">1C · 查键与取值 / Keys and values</a></li>
 <li><a href="#section-4">2A–2B · 几何函数 / Geometry functions</a></li>
-<li><a href="#section-5">2C · 数组里的奇整数 / Odd integers in an array</a></li></ol>
+<li><a href="#section-5">2C · 数组里的奇整数 / Odd integers in an array</a></li><li><a href="#deep-dive">深度讲解与学习指导</a></li></ol>
     </nav>
     <article aria-label="Python 基础与几何计算">
 <h2 id="section-1">1A · 类型、转换与大小写 / Types, conversion, and case</h2>
@@ -113,7 +114,25 @@ assert my_n_odds(submitted) == 3
 assert my_n_odds(np.array([-9.0, -8.0, 0.0, 2.5])) == 1</code></pre>
 <pre class="output" tabindex="0" aria-label="示例输出">3</pre>
 </div>
-      <footer class="source">
+      <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>Problem Set 1 · Python 基础与几何计算</span></h2>
+<h3>1 · 本次作业考查的四种基本功</h3>
+<ul><li><strong>类型与转换</strong>：<code>"456"</code> 是字符串，<code>int("456")</code> 才是整数；<code>==</code> 区分大小写，比较前统一用 <code>.lower()</code>（含非英语字符时用 <code>.casefold()</code>）。</li><li><strong>字符串检查</strong>：<code>"Java" in "JavaScript is amazing!"</code> 检查的是连续子串，所以为 <code>True</code>；要「整词匹配」得先 <code>split()</code>。<code>split()</code> 不会去掉附着的标点，所以最后一个词是 <code>amazing!</code>。</li><li><strong>字典</strong>：<code>"Y" in d</code> 检查<strong>键</strong>；要检查值，写 <code>"y" in d.values()</code>。</li><li><strong>数组与整数性</strong>：浮点数组里的 <code>77.5</code> 不是整数；先用 <code>x.is_integer()</code> 判断，再对整数取模。</li></ul>
+<p>几何函数的推导：圆柱体封闭表面积 <code>S = 2πr² + 2πrh</code>（两个底面加展开成矩形的侧面），体积 <code>V = πr²h</code>。代入 r=8、h=77：<code>S = 2π·64 + 2π·8·77 = 128π + 1232π = 1360π ≈ 4272.57</code>，<code>V = π·64·77 = 4928π ≈ 15481.77</code>，与上方输出一致，所以用 <code>1360π</code> 和 <code>4928π</code> 做断言既精确又好读。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>这一份作业几乎每一题都在考「你知不知道自己手里的东西是什么类型」。类型清楚了，该用哪个运算、会不会触发隐式转换、哪里会有坑，几乎都能直接推出来。</div></aside>
+<h3>例题（变式练习）</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>键与值的区别</h4><div class="dd-q"><code>d = {"X": "x", "Y": "y"}</code>，求 <code>"x" in d</code>、<code>"x" in d.values()</code>、<code>d["X"]</code>。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>in</code> 作用在字典上只看键：键是 <code>"X"</code> 与 <code>"Y"</code>，没有 <code>"x"</code> → <code>False</code>。</li><li><code>d.values()</code> 包含 <code>"x", "y"</code> → <code>True</code>。</li><li><code>d["X"]</code> 取键对应的值 → <code>"x"</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>False, True, 'x'</code>。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>圆锥体表面积的函数</h4><div class="dd-q">写 <code>my_cone(r, h)</code> 返回 <code>[表面积, 体积]</code>，并测试 r=3、h=4。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>斜高 <code>l = √(r²+h²) = 5</code>。</li><li>表面积 <code>πr² + πrl = 9π + 15π = 24π ≈ 75.40</code>。</li><li>体积 <code>πr²h/3 = 12π ≈ 37.70</code>。</li><li>函数返回顺序固定为「表面积, 体积」，调用端 <code>area, vol = my_cone(3, 4)</code>；用 <code>math.isclose(area, 24*math.pi)</code> 断言。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>[24π, 12π]</code>。3-4-5 直角三角形让斜高是整数，便于手算检验。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>数奇整数：边界与类型</h4><div class="dd-q">数组 <code>[3, 4.0, 77.5, 99, -5, 2.5]</code> 中有几个奇整数？写出代码并说明为什么 <code>-5 % 2 == 1</code>。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>逐个判断：3 是整数且奇 ✓；4.0 是整数但偶 ✗；77.5 不是整数 ✗；99 ✓；−5 ✓；2.5 不是整数 ✗。</li><li>代码：<code>sum(1 for x in arr if float(x).is_integer() and int(x) % 2 == 1)</code>。</li><li>Python 的 <code>%</code> 结果与除数同号，所以 <code>-5 % 2 == 1</code>（<code>-5 = (-3)×2 + 1</code>）；在 C/Java 里是 −1，所以「<code>% 2 == 1</code>」在那些语言里会漏数负奇数。</li><li>若直接 <code>int(77.5)</code> 得 77，会把 77.5 误判成奇整数，这就是原作业要先判整数性的原因。</li></ol></div><div class="dd-a"><strong>结果</strong> 共 <code>3</code> 个（3、99、−5）。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>类型/转换题、字符串方法、字典成员、简单几何函数、数组计数——与 Tutorial 1–3、C1–C5 完全对应。</li></ul>
+<h4>易错点提醒</h4><ul><li>把 <code>in</code> 用在字典上却以为查值。</li><li>对浮点数直接取模而不检查整数性。</li><li>函数返回顺序与题意不一致。</li></ul>
+<h4>如何复习</h4><ul><li>不看答案重写 5 个小问题，各写至少一个断言。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C1–C5、Tutorial 1–3。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+<footer class="source">
         <p>原始作业 HTML <code>PHYB57 set 1 Jiasheng Fu.html</code></p>
 
       </footer>

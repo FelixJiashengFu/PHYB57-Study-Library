@@ -7,6 +7,7 @@
   <title>PHYB57 C21 · 数值积分</title>
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <a class="skip-link" href="#reading">跳到讲解</a>
@@ -28,7 +29,7 @@
       <p>本页章节</p>
       <ol><li><a href="#section-1">从网格得到求积公式</a></li>
 <li><a href="#section-2">累积积分和自适应积分</a></li>
-<li><a href="#section-3">自测</a></li></ol>
+<li><a href="#section-3">自测</a></li><li><a href="#deep-dive">深度讲解与学习指导</a></li></ol>
     </nav>
     <article aria-label="数值积分">
 <h2 id="section-1">从网格得到求积公式</h2>
@@ -107,7 +108,32 @@ print(f&quot;Samples: {accumulated[-1]:.7f}; quad: {reference:.7f}; estimate={es
 <p>在等距网格上对 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>x</mi><mn>3</mn></msup></mrow></math></span> 应用 Simpson 并与 <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002F;</mo><mn>4</mn></mrow></math></span> 核对。改成不等距网格，观察误差变化。若用中点法处理固定端点观测数据，需要先说明中点值如何获得，插值的误差也会进入积分结果。</p>
 <p><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.simpson.html">SciPy simpson 文档</a></p>
 
-      <footer class="source">
+      <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>C21 · 数值积分</span></h2>
+<h3>1 · 求积公式 = 对插值多项式积分</h3>
+<p>在每个小区间上用多项式逼近 f，再精确积分该多项式，就得到求积公式：<strong>矩形</strong>（0 次）、<strong>梯形</strong>（1 次，<code>T = h[f₀/2 + f₁ + … + fₙ₋₁ + fₙ/2]</code>）、<strong>Simpson</strong>（2 次，权重 1,4,2,4,…,4,1 乘 <code>h/3</code>，n 必须为偶数）、<strong>Boole</strong>（4 次，PS4 第 1 题，权重 7,32,12,32,7 乘 <code>2h/45</code>）。整体误差阶依次为：矩形 <code>O(h)</code>、梯形 <code>O(h²)</code>、Simpson <code>O(h⁴)</code>、Boole <code>O(h⁶)</code>。梯形 <code>−(b−a)h²f''(ξ)/12</code>，Simpson <code>−(b−a)h⁴f⁽⁴⁾(ξ)/180</code>，Boole <code>O(h⁶)</code>。注意 Simpson 精确积分到三次多项式（比预期多一阶，源于对称性）。</p>
+<h3>2 · 误差阶与外推</h3>
+<p>梯形的误差有 <code>h² + h⁴ + …</code> 的偶次展开，所以 <code>[4T(h/2) − T(h)]/3</code> 恰好就是 Simpson 公式；再对 Simpson 做外推得 Boole，这就是 Romberg 积分。实际工具：<code>np.trapezoid</code>/<code>scipy.integrate.simpson</code> 用于已有离散数据；<code>quad</code> 用自适应高斯–克朗罗德，能自己选点并给误差估计；<code>cumulative_trapezoid</code> 给出积分函数曲线。被积函数有奇点或剧烈振荡时，等距公式的阶数会退化，应当使用自适应方法或分段。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>梯形公式是用一串细长的梯形盖住曲线下的面积，每个梯形顶部是直线；Simpson 则用小抛物线盖顶，贴得更紧，所以同样的点数更准。就像用折线和曲线分别描一座山的轮廓。</div></aside>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>梯形与 Simpson 的对照</h4><div class="dd-q">对 <code>∫₀¹ x² dx = 1/3</code>，用 n=2（h=0.5）的梯形和 Simpson。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>节点 0、0.5、1，函数值 0、0.25、1。</li><li>梯形：<code>0.5×(0/2 + 0.25 + 1/2) = 0.375</code>，误差 <code>0.0417</code>；理论 <code>(b−a)h²f''/12 = 0.25×2/12 = 0.0417</code> ✓。</li><li>Simpson：<code>(0.5/3)(0 + 4×0.25 + 1) = 0.3333…</code>，精确。</li></ol></div><div class="dd-a"><strong>结果</strong> 梯形 0.375（偏高，因为 f 凸）；Simpson 精确到 1/3（对三次以内多项式精确）。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>用 sin 检验误差阶</h4><div class="dd-q">对 <code>∫₀^π sin x dx = 2</code>，分别用 n=4 的梯形和 Simpson，并把梯形加密到 n=8。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>h=π/4，内点值 <code>sin = 0.7071, 1, 0.7071</code>。</li><li>梯形 <code>T₄ = h × 2.4142 = 1.8961</code>，误差 0.1039。</li><li>Simpson <code>S₄ = (h/3)(0 + 4×0.7071 + 2×1 + 4×0.7071 + 0) = 2.00456</code>，误差 −0.0046。</li><li>梯形 n=8：<code>T₈ = 1.97423</code>，误差 0.02577，误差比 <code>0.1039/0.02577 = 4.03</code> → 二阶。</li></ol></div><div class="dd-a"><strong>结果</strong> T₄=1.8961，S₄=2.0046，T₈=1.9742。Simpson 用同样的 5 个点把误差降低了 20 多倍。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>用 Richardson 外推推出 Simpson</h4><div class="dd-q">用上例的 T₄ 与 T₈ 做 <code>(4T₈ − T₄)/3</code>，并与 S₈ 比较。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>(4×1.97423 − 1.89612)/3 = 2.00027</code>。</li><li>直接用 Simpson n=8 得 <code>S₈ = 2.00027</code>，两者相同（代数上恒等）。</li><li>误差从 0.0046（S₄）降到 0.00027，比值 <code>≈ 16.9</code>，符合 O(h⁴) 的预期 16。</li><li>结论：只要已有两个梯形结果，几乎不花额外函数求值就得到更高阶结果；这是 Romberg 积分的核心。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>2.00027</code>，误差 2.7×10⁻⁴。若再外推一次，得到 Boole 级结果。</div></div>
+<pre class="dd-code" tabindex="0"><code>import numpy as np
+from scipy import integrate
+x4 = np.linspace(0, np.pi, 5); x8 = np.linspace(0, np.pi, 9)
+T4 = integrate.trapezoid(np.sin(x4), x4); T8 = integrate.trapezoid(np.sin(x8), x8)
+S8 = integrate.simpson(np.sin(x8), x=x8)
+print(T4, T8, (4*T8 - T4)/3, S8)      # 1.8961 1.9742 2.00027 2.00027</code></pre>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>手算梯形/Simpson；误差公式；用两个网格的结果判断阶数；Simpson 要求偶数个区间；Newton–Cotes 权重的推导（要求对 1, x, x² 精确）。</li></ul>
+<h4>易错点提醒</h4><ul><li>Simpson 用奇数个区间。</li><li><code>x</code> 不等距却用 <code>dx</code> 常数公式。</li><li>把「精确到三次」写成「精确到二次」。</li><li>对有奇点的函数用 trapezoid 并期待 h² 阶。</li></ul>
+<h4>如何复习</h4><ul><li>推导：令 <code>w₀+w₁+w₂</code>、<code>w₁h+2w₂h</code>、… 对 1, x, x² 精确，解出 Simpson 权重 1/3, 4/3, 1/3。</li><li>对 <code>∫₀¹ e^{−x²}dx</code> 重做 PS4 第 1 题的网格实验。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C17 的插值提供了公式的来源；C20 的差分阶数分析方法完全相同；C22 的 RK4 也可看作对 f 做 Simpson 型积分；PS4 第 1 题使用复合 Boole 公式。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+<footer class="source">
         <p>课程导出对照文件 <code>PHYB57_C21.pdf</code></p>
         <p><a href="../../tutorials/tutorial-7-numerical-methods/practice.html">Tutorial 7 · 数值方法四步实验</a></p>
       </footer>

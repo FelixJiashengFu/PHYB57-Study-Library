@@ -7,6 +7,7 @@
   <title>PHYB57 Problem Set 3 · 插值、求交点与微分</title>
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <a class="skip-link" href="#reading">跳到讲解</a>
@@ -29,7 +30,7 @@
       <p>本页章节</p>
       <ol><li><a href="#section-1">1 · 插值与可视化 / Interpolation and plotting</a></li>
 <li><a href="#section-2">2 · 二分求交点 / Bisection for an intersection</a></li>
-<li><a href="#section-3">3 · 差分值应配在正确的节点 / Finite differences and grid alignment</a></li></ol>
+<li><a href="#section-3">3 · 差分值应配在正确的节点 / Finite differences and grid alignment</a></li><li><a href="#deep-dive">深度讲解与学习指导</a></li></ol>
     </nav>
     <article aria-label="插值、求交点与微分">
 <h2 id="section-1">1 · 插值与可视化 / Interpolation and plotting</h2>
@@ -98,7 +99,28 @@ Centered: 8 points; max error 0.0745</pre>
 <p><strong>中文。</strong> 对光滑函数，均匀网格上的中心差分是二阶，单边公式是一阶。要比较误差阶，可在相同区间反复把步长减半。更小的步长下，浮点相减或测量噪声可能成为误差的主要来源。</p>
 <p lang="en"><strong>EN.</strong> On a uniform grid with smooth data, the centered formula is second order and the one-sided formulas are first order. Halve the spacing over the same interval to check these rates. With very small spacing, roundoff or measurement noise can dominate.</p>
 
-      <footer class="source">
+      <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>Problem Set 3 · 插值、求交点与微分</span></h2>
+<h3>1 · 题 1：三种插值各自的特征</h3>
+<p><strong>最近邻</strong>输出阶梯，不连续，保持原值范围；<strong>线性</strong>输出折线，连续但在节点处有拐角，误差上界 <code>h²/8·max|f''|</code>；<strong>三次样条</strong>二阶连续，光滑，但可能在数据突变处产生「过冲」。选择取决于你需要的性质：保值还是光滑。</p>
+<h3>2 · 题 2：交点 = 求根</h3>
+<p><code>e^{−x}</code> 与 <code>x</code> 的交点就是 <code>g(x) = e^{−x} − x</code> 的零点。<code>g(0)=1&gt;0</code>，<code>g(1)=−0.632&lt;0</code>，所以 [0,1] 内有根。二分法一定收敛，但要小心：偶重根处函数不变号；有极点的区间（如 <code>tan x</code> 的渐近线）也会出现「假变号」，结果是极点而不是根，所以要同时检查残差 <code>|g(x*)|</code> 足够小。结果 <code>x* = 0.567143</code>。</p>
+<h3>3 · 题 3：差分值要配在对的位置</h3>
+<p>n 个节点只有 n−1 个相邻差，前向差分把它挂在左端点，后向差分挂在右端点；中心差分用左右邻点，只有内部 n−2 个节点有值。与解析导数比较时，两者必须在<strong>同一个坐标</strong>上取值，否则会把一个整体平移 h 的偏差误当成算法误差。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>差分得到的是「区间的斜率」，它最诚实的位置其实在区间中点。把它硬挂在左端点，就相当于用一个迟到的读数描述现在，必然带 O(h) 的滞后误差。</div></aside>
+<h3>例题（变式练习）</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>手算线性插值并估计误差</h4><div class="dd-q">数据来自 <code>y = e^{−2x}</code>，已知 (0.35, 0.4966) 与 (0.6, 0.3012)。求 x=0.5 处的线性插值，并与真值比较。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>插值 <code>0.4966 + (0.5−0.35)/0.25 × (0.3012−0.4966) = 0.4966 − 0.6×0.1954 = 0.37936</code>。</li><li>真值 <code>e^{−1} = 0.36788</code>，误差 0.0115。</li><li>理论上界 <code>h²/8·max|f''|</code>：<code>h = 0.25</code>，<code>f'' = 4e^{−2x} ≤ 4×0.4966 = 1.99</code>，上界 <code>0.0625/8 × 1.99 = 0.0155</code>。</li><li>实际误差 0.0115 &lt; 上界 0.0155 ✓，且插值偏高，因为 f 凸。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>0.3794</code>（真值 0.3679）。凸函数的线性插值总是偏高。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>二分法前三步</h4><div class="dd-q">解 <code>e^{−x} = x</code>，区间 [0,1]。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>g(0)=1</code>，<code>g(1)=−0.632</code>，变号。</li><li>中点 0.5：<code>g = 0.1065 &gt; 0</code> → [0.5, 1]。</li><li>中点 0.75：<code>g = −0.2776 &lt; 0</code> → [0.5, 0.75]。</li><li>中点 0.625：<code>g = −0.0897 &lt; 0</code> → [0.5, 0.625]。</li><li>区间长度 0.125，根 0.5671 落在其中；达 10⁻¹² 需要 <code>log₂(10¹²) ≈ 40</code> 步。</li></ol></div><div class="dd-a"><strong>结果</strong> 三步后根被框在 [0.5, 0.625] 内。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>差分的位置对齐</h4><div class="dd-q"><code>f(x) = x²</code>，节点 0,1,2,3（h=1）。比较前向差分挂在左端点与挂在区间中点的误差。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>前向差分 <code>[f(1)−f(0), f(2)−f(1), f(3)−f(2)] = [1, 3, 5]</code>。</li><li>挂在左端点 x=0,1,2：真导数 <code>f' = 2x = 0, 2, 4</code>，误差均为 1 = <code>h f''/2</code>（一阶）。</li><li>挂在中点 x=0.5,1.5,2.5：真导数 <code>1, 3, 5</code>，误差为 0（对二次函数中点差分精确）。</li><li>中心差分在内部节点 1,2：<code>(f(2)−f(0))/2 = 2</code>，<code>(f(3)−f(1))/2 = 4</code>，也精确。</li></ol></div><div class="dd-a"><strong>结果</strong> 挂在左端点有 O(h) 偏差，挂在中点则消失。这解释了为什么 PS3 第 3 题强调位置匹配。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>interp1d 三种 kind 的行为；求交点的步骤（作差—找变号—二分）；差分输出长度与位置。</li></ul>
+<h4>易错点提醒</h4><ul><li>查询点超出样本范围却使用 <code>bounds_error=False</code> 悄悄外推。</li><li>x 不严格递增。</li><li>把 n−1 个差分与 n 个节点直接相减，造成形状错误。</li></ul>
+<h4>如何复习</h4><ul><li>把 <code>e^{−x}=x</code> 换成 <code>cos x = x</code> 重做，并用牛顿法对比步数。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C17、C19、C20、Tutorial 7。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+<footer class="source">
         <p>原始作业 HTML <code>problem3.html</code></p>
         <p><a href="../../lectures/chapter-17-interpolation/practice.html">C17 · 插值</a> · <a href="../../lectures/chapter-19-root-finding/practice.html">C19 · 数值求根</a> · <a href="../../lectures/chapter-20-numerical-differentiation/practice.html">C20 · 数值微分</a> · <a href="../../tutorials/tutorial-7-numerical-methods/practice.html">Tutorial 7 · 数值方法四步实验</a></p>
       </footer>

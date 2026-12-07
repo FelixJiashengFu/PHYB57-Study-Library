@@ -7,6 +7,7 @@
   <title>PHYB57 Problem Set 4 · 数值积分与 RK4</title>
   <link rel="icon" type="image/png" href="../../assets/favicon.png">
   <link rel="stylesheet" href="../../assets/study-notes.css">
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <a class="skip-link" href="#reading">跳到讲解</a>
@@ -29,7 +30,7 @@
       <p>本页章节</p>
       <ol><li><a href="#section-1">1 · 复合 Boole 求积 / Composite Boole quadrature</a></li>
 <li><a href="#section-2">2A · 标量 RK4 与最后一步 / Scalar RK4 and the last step</a></li>
-<li><a href="#section-3">2B · 耦合状态与解析轨道 / Coupled states and an exact orbit</a></li></ol>
+<li><a href="#section-3">2B · 耦合状态与解析轨道 / Coupled states and an exact orbit</a></li><li><a href="#deep-dive">深度讲解与学习指导</a></li></ol>
     </nav>
     <article aria-label="数值积分与 RK4">
 <h2 id="section-1">1 · 复合 Boole 求积 / Composite Boole quadrature</h2>
@@ -130,7 +131,26 @@ plt.show()</code></pre>
 <pre class="output" tabindex="0" aria-label="示例输出">Steps=32; endpoint=[-9.99999785e-01 -2.57514924e-06]; error ratio=15.90</pre>
 </div>
 <figure><img src="./example-6-1.png" width="670" height="356" alt="耦合 RK4 结果从右端 (1,0) 沿下半圆走向左端 (-1,0)，与解析轨道重合"></figure>
-      <footer class="source">
+      <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>Problem Set 4 · 数值积分与 RK4</span></h2>
+<h3>1 · Boole 公式从哪来</h3>
+<p>取 5 个等距节点（4 个子区间），令权重 <code>w₀..w₄</code> 使公式对 1, x, x², x³, x⁴ 都精确。由对称性 <code>w₀=w₄</code>、<code>w₁=w₃</code>，奇次幂自动精确，只剩 1、x²、x⁴ 三个条件、三个未知数，解得 <code>2h/45·(7, 32, 12, 32, 7)</code>。它比预期多精确一阶（对称性），对次数 ≤ 5 的多项式精确，误差 <code>O(h⁷)</code>（单块），拼接后整体 <code>O(h⁶)</code>。拼接时内部公共端点同时属于两块，权重是 <code>7+7=14</code>，总区间数必须是 4 的倍数。</p>
+<h3>2 · RK4 的最后一步与耦合系统</h3>
+<p>当 <code>(finish − start)/max_step</code> 不是整数时，最后一步要缩短，此时四个阶段 <code>k₁…k₄</code> 都必须用<strong>缩短后的实际步长</strong>，而不是 <code>max_step</code>，否则会越过终点。耦合系统（如轨道 <code>x'' = −x/r³</code>）要把状态做成向量，让同一次步进同时更新所有分量，而不能先更新 x 再用新的 x 更新 y。解析轨道提供了精确的参考解，可以画出<strong>误差随 h 的收敛曲线</strong>。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>复合 Boole 是「积分」问题（已知曲线求面积），RK4 是「走路」问题（只知道每一点的方向，一步步走出轨迹）。两者的阶数分别是 6 和 4，而误差的缩小方式都可以用 <code>log₂(误差比)</code> 来检验。</div></aside>
+<h3>例题（变式练习）</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>验证 Boole 权重</h4><div class="dd-q">取 h=1，区间 [0,4]，用 Boole 公式积 <code>x²</code>。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>节点 0,1,2,3,4，函数值 0,1,4,9,16。</li><li><code>(2h/45)(7·0 + 32·1 + 12·4 + 32·9 + 7·16) = (2/45)(0+32+48+288+112) = (2/45)×480 = 21.333</code>。</li><li>精确 <code>∫₀⁴ x²dx = 64/3 = 21.333</code> ✓。</li></ol></div><div class="dd-a"><strong>结果</strong> Boole 对 x² 精确；同样对 x³、x⁴、x⁵ 精确。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>读收敛表</h4><div class="dd-q">原作业的 <code>∫₀¹ e^{−x²}dx</code>，n=4,8,16 的误差为 9.58×10⁻⁶、3.71×10⁻⁸、4.17×10⁻¹⁰。估计阶数。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>比值：<code>9.58×10⁻⁶/3.71×10⁻⁸ = 258</code>，<code>3.71×10⁻⁸/4.17×10⁻¹⁰ = 88.9</code>。</li><li>理论 <code>2⁶ = 64</code>。第一个比值 258 远大于 64，第二个 88.9 更接近。</li><li>解释：粗网格时高阶项不可忽略，误差尚未进入「渐近区」，随着 h 缩小比值趋近 64（也可能因舍入出现波动）。</li><li>用 <code>log₂ 88.9 = 6.5</code>，大致支持六阶。</li></ol></div><div class="dd-a"><strong>结果</strong> 收敛阶约 6，粗网格上比值偏大，是正常的预渐近现象。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>RK4 最后一步</h4><div class="dd-q"><code>y' = −y，y(0)=1</code>，积分到 t=1，<code>max_step=0.5</code> 与 <code>max_step=0.3</code>。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>max_step=0.5</code>：步数 <code>⌈1/0.5⌉ = 2</code>，两步都是 0.5。一步的放大因子 <code>1 − h + h²/2 − h³/6 + h⁴/24 = 0.6067708</code>。</li><li>两步后 <code>0.6067708² = 0.36817</code>，精确 <code>e⁻¹ = 0.36788</code>，误差 <code>2.9×10⁻⁴</code>。</li><li><code>max_step=0.3</code>：步数 <code>⌈3.33⌉ = 4</code>，时间点 0, 0.3, 0.6, 0.9, 1.0，最后一步长 <code>0.1</code>，必须在 k₁..k₄ 里用 0.1，否则会走到 1.2。</li><li>若忘了缩短，终点是 1.2 而不是 1.0，答案对应 <code>e^{−1.2}</code>，完全错误，而且代码不会报错。</li></ol></div><div class="dd-a"><strong>结果</strong> RK4 对 <code>y'=−y</code> 的单步放大因子是 e^{−h} 的 4 阶 Taylor 截断。最后一步用实际步长是正确性的关键。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>求积权重的推导；误差阶估计；RK4 的伪代码与手算一步；最后一步缩短；耦合系统的向量化。</li></ul>
+<h4>易错点提醒</h4><ul><li>复合 Boole 的区间数不是 4 的倍数；内部端点权重写成 7 而非 14。</li><li>RK4 里 <code>k₂</code>、<code>k₃</code> 用的时间点写成 <code>t+h</code>。</li><li>耦合系统分量被依次更新。</li></ul>
+<h4>如何复习</h4><ul><li>把轨道问题的步长从 0.1 起逐次减半，画误差对 h 的 log–log 图并读斜率。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C21、C22、Tutorial 8。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+<footer class="source">
         <p>原始作业 HTML <code>PS4 JiashengFu 12 2.html</code></p>
         <p><a href="../../lectures/chapter-21-numerical-integration/practice.html">C21 · 数值积分</a> · <a href="../../lectures/chapter-22-ode-initial-value-problems/index.html">C22 · 常微分方程初值问题</a> · <a href="../../tutorials/tutorial-8-ode-initial-value-problems/index.html">Tutorial 8 · 初值问题实验</a></p>
       </footer>

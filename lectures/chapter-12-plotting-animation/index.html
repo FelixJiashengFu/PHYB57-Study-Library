@@ -13082,7 +13082,8 @@ div#notebook {
     }
     init_mathjax();
     </script>
-<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style></head>
+<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style><link rel="stylesheet" href="../../assets/study-guide.css">
+</head>
 <body>
 <nav class="library-nav" aria-label="专题导航"><a href="../../index.html">← 返回分类目录</a><a href="./PHYB57_C12_%E7%A7%91%E5%AD%A6%E7%BB%98%E5%9B%BE%E4%B8%8E%E5%8A%A8%E7%94%BB_%E9%80%90%E8%A1%8C%E4%BA%BA%E8%AF%9D%E7%89%88.ipynb" download>下载可编辑 Notebook</a> · <a href="./PHYB57_C12.pdf" target="_blank" rel="noopener">原版课件 PDF</a> · <a href="./PHYB57_C12_Python%E5%8F%AF%E8%A7%86%E5%8C%96%E4%B8%8E%E7%BB%98%E5%9B%BE_%E6%B7%B1%E8%89%B2%E8%AE%B2%E8%A7%A3%E7%89%88_2026-11-07.pdf" target="_blank" rel="noopener">深色讲解版 PDF</a></nav>
 <main>
@@ -18197,6 +18198,29 @@ sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> <
 </div>
 </div>
 </div>
+<!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>C12 · 科学绘图、地图与动画</span></h2>
+<h3>1 · 面向对象接口：fig 与 ax</h3>
+<p>Matplotlib 有两套接口。<code>plt.plot(...)</code> 的「状态机」接口写起来快，但图一多就容易画到错误的坐标轴上。推荐用 <code>fig, ax = plt.subplots()</code>，然后所有操作都针对 <code>ax</code>：<code>ax.plot</code>、<code>ax.set_xlabel</code>、<code>ax.legend</code>。<strong>科学图的最低标准</strong>：坐标轴标签带单位、图例、合适的字号，数据点和拟合线区别开（点用 <code>'o'</code>，模型用实线），保存时用 <code>fig.savefig(..., dpi=200)</code>。</p>
+<h3>2 · meshgrid 与 3D 曲面</h3>
+<p>要在二维网格上算 <code>z = f(x, y)</code>，先 <code>X, Y = np.meshgrid(x, y)</code>：若 <code>x</code> 长 4、<code>y</code> 长 3，则 <code>X</code>、<code>Y</code> 形状都是 <code>(3, 4)</code>（行对应 y，列对应 x）。然后 <code>Z = f(X, Y)</code> 一次向量化算完，再交给 <code>plot_surface</code> 或 <code>contourf</code>。</p>
+<h3>3 · 对数坐标是「读指数」的工具</h3>
+<ul><li>指数关系 <code>y = a e^{−kt}</code> 在 <code>semilogy</code>（y 取对数）上是直线，斜率是 <code>−k·log₁₀e ≈ −0.434k</code>（图上用常用对数时）。</li><li>幂律关系 <code>y = a x^b</code> 在 <code>loglog</code> 上是直线，斜率就是 <code>b</code>。</li><li>判断数据服从哪种规律：试三种坐标，哪个变成直线就是哪种。这也是 C16 线性化拟合的图形版本。</li></ul>
+<h3>4 · 地图与动画（概念）</h3>
+<p>地图投影把球面坐标 (经度, 纬度) 映射到平面，任何投影都会牺牲面积、角度或距离之一。Cartopy 里 <code>projection=</code> 决定画布的投影，<code>transform=ccrs.PlateCarree()</code> 声明你给的数据是经纬度。动画 <code>FuncAnimation(fig, update, frames=N)</code> 每帧调用 <code>update(i)</code> 修改已有的线条数据（<code>line.set_data</code>），而不是重新创建图。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>画图就是「先想清楚要回答什么问题，再选最能暴露答案的坐标」。同一组数据在线性坐标上是弯的曲线，在对数坐标上是一条直线，结论一眼可见。</div></aside>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>写一张合格的 sin 图</h4><div class="dd-q">画 <code>sin(x)</code> 与 <code>cos(x)</code>，x∈[0, 2π]，要求有标签、图例和单位。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>x = np.linspace(0, 2*np.pi, 200)</code>：200 点足够平滑，且包含端点。</li><li><code>fig, ax = plt.subplots(figsize=(6,3))</code>。</li><li><code>ax.plot(x, np.sin(x), label='sin')</code> 与 cos，<code>ax.set(xlabel='x (rad)', ylabel='value')</code>。</li><li><code>ax.legend()</code>；<code>fig.tight_layout()</code>；<code>fig.savefig('sincos.png', dpi=200)</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> 得到带两条曲线、图例与单位的图。缺少轴标签的图在作业里通常要扣分。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>meshgrid 的形状推理</h4><div class="dd-q"><code>x = np.linspace(0,1,4)</code>，<code>y = np.linspace(0,1,3)</code>，求 <code>X, Y = np.meshgrid(x, y)</code> 的形状，以及 <code>Z = X**2 + Y**2</code> 在 <code>[1,2]</code> 位置的值。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>x 有 4 个点，y 有 3 个点，所以 <code>X.shape == Y.shape == (3, 4)</code>。</li><li><code>X[i,j] = x[j]</code>、<code>Y[i,j] = y[i]</code>。</li><li><code>[1,2]</code>：<code>y[1] = 0.5</code>，<code>x[2] = 2/3</code>。</li><li><code>Z[1,2] = (2/3)² + 0.5² = 4/9 + 1/4 = 25/36 ≈ 0.694</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> 形状 <code>(3,4)</code>，<code>Z[1,2] = 25/36 ≈ 0.694</code>。行列顺序记不住时，直接打印 <code>.shape</code> 确认。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>用对数坐标判断规律</h4><div class="dd-q">数据 <code>t = 0,1,2,3</code>，<code>y = 10, 6.1, 3.5, 2.2</code>。在 semilogy 图里是否近似直线？估算 k。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>取自然对数：<code>ln y = 2.303, 1.808, 1.253, 0.788</code>。</li><li>相邻差：−0.495, −0.555, −0.465，大致相等，所以在 semilogy 下近似是一条直线（指数衰减）。</li><li>平均斜率 ≈ <code>(0.788−2.303)/3 ≈ −0.505</code>，所以 <code>k ≈ 0.5</code>。</li><li>与 C16 的最小二乘结果 <code>k ≈ 0.510</code> 一致。</li></ol></div><div class="dd-a"><strong>结果</strong> 近似指数衰减，<code>k ≈ 0.5</code>。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>读图代码判断输出；补全带标签/图例的绘图代码；meshgrid 形状；选择线性/对数坐标。</li></ul>
+<h4>易错点提醒</h4><ul><li>把 <code>plt.show()</code> 放在保存之前，导致保存出空白图。</li><li>meshgrid 的行列顺序（<code>indexing='xy'</code> 默认）弄反。</li><li>地图里忘了 <code>transform</code>，点画到错误位置。</li><li><code>%matplotlib notebook</code> 在新版 Jupyter 不可用，改用 <code>inline</code> 或 <code>widget</code>。</li></ul>
+<h4>如何复习</h4><ul><li>把任意一张自己的图改成「完全合格」：标签、单位、图例、字号、保存。</li><li>对同一数据分别试 plot、semilogy、loglog，写下你的发现。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>Tutorial 5 把读文件与画图串起来；C16 的残差图、C21/C22 的收敛图都用到本章的方法。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
 </main>
 </body>
 </html>

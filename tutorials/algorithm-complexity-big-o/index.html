@@ -13082,7 +13082,8 @@ div#notebook {
     }
     init_mathjax();
     </script>
-<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style></head>
+<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style><link rel="stylesheet" href="../../assets/study-guide.css">
+</head>
 <body>
 <nav class="library-nav" aria-label="专题导航"><a href="../../index.html">← 返回专题目录</a><a href="./PHYB57_Tutorial4_算法复杂度Big-O_逐行人话版.ipynb" download>下载可编辑 Notebook</a></nav>
 <main>
@@ -16745,6 +16746,33 @@ n 每乘 1000，步数只 +10。这就是「指数级的便宜」。
 </div>
 </div>
 </div>
+<!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>Tutorial 4 · Big-O 与实测计时</span></h2>
+<h3>1 · Big-O 到底在量什么</h3>
+<p>Big-O 描述的是<strong>输入规模 n 增大时，运算步数的增长趋势</strong>，忽略常数因子和低阶项：<code>3n² + 100n + 7</code> 记作 <code>O(n²)</code>，因为 n 足够大时 <code>n²</code> 项主导一切。常见量级从小到大：<code>O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n²) &lt; O(2ⁿ) &lt; O(n!)</code>。关键直觉是「<strong>n 翻倍时耗时变几倍</strong>」：O(n) 翻 2 倍，O(n²) 翻 4 倍，O(log n) 只多一个常数，O(2ⁿ) 则是原来的平方。</p>
+<h3>2 · 怎么数步数</h3>
+<ul><li>单层循环 n 次 → O(n)；两层嵌套各 n 次 → O(n²)；循环变量每次翻倍或减半 → O(log n)。</li><li>「配对」循环 <code>for i: for j in range(i+1, n)</code> 的次数是 <code>n(n−1)/2</code>，仍是 O(n²)，n=10 时是 45。</li><li>顺序执行的两段代码取较大者；嵌套相乘。</li><li>递归用递推式：<code>T(n)=2T(n/2)+n</code> 给出 O(n log n)（归并排序）；朴素 <code>fib(n)=fib(n−1)+fib(n−2)</code> 是指数级。</li></ul>
+<h3>3 · 测量：计时与剖析</h3>
+<p>理论给出趋势，测量给出常数。<code>%timeit</code> 多次重复取最优以减少系统噪声，<code>time.perf_counter()</code> 适合手动计时，<code>cProfile</code> 找出哪个函数最耗时，<code>line_profiler</code> 精确到行。验证复杂度的实验方法：取 n、2n、4n、8n 计时，看比值是否稳定在 2、4、…；小 n 时常数项和缓存效应会让比值偏离，要用足够大的 n。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>Big-O 像出租车计价里的「每公里单价」，而不是总价：单价低的算法，路程（n）越长优势越大；但短途时，起步价（常数项）可能让「单价高」的算法反而更便宜。这就是为什么小数据上冒泡排序有时比快速排序快。</div></aside>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>分类复杂度</h4><div class="dd-q">指出下列代码的复杂度：(a) <code>for i in range(n): for j in range(n): ...</code>；(b) <code>while n &gt; 1: n //= 2</code>；(c) <code>for i in range(n): for j in range(i+1, n): ...</code>。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>(a) 外层 n 次、内层 n 次，共 n² → <code>O(n²)</code>。</li><li>(b) 每次减半，约 <code>log₂ n</code> 次 → <code>O(log n)</code>。</li><li>(c) 总次数 <code>(n−1)+(n−2)+…+0 = n(n−1)/2</code> → <code>O(n²)</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> (a) O(n²)；(b) O(log n)；(c) O(n²)，常数 1/2 被省略。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>用倍增实验估算时间</h4><div class="dd-q">某算法在 n=1000 用时 0.02 s。若已知为 O(n²)，估计 n=5000 的用时；若是 O(n log n) 呢？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>O(n²)：规模 5 倍，时间 <code>5² = 25</code> 倍，<code>0.02×25 = 0.5 s</code>。</li><li>O(n log n)：比值 <code>(5000·log 5000)/(1000·log 1000) = 5 × (12.29/9.97) ≈ 6.2</code>，约 <code>0.12 s</code>。</li><li>实验验证：在 n=1000、2000、4000 测时间，O(n²) 的相邻比值应接近 4。</li></ol></div><div class="dd-a"><strong>结果</strong> O(n²) 约 0.5 s；O(n log n) 约 0.12 s。两者在 n=5000 就相差 4 倍，n 越大差距越夸张。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>线性搜索 vs 二分搜索：值不值得先排序？</h4><div class="dd-q">在 n = 10⁶ 个数里查找若干次。线性搜索最坏 10⁶ 次比较；二分搜索需要先排序。比较两种策略。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>二分搜索最坏比较次数 <code>⌈log₂(n+1)⌉ = ⌈19.93⌉ = 20</code> 次。</li><li>排序一次的代价约 <code>n log₂ n ≈ 10⁶ × 19.93 ≈ 2×10⁷</code> 步。</li><li>每次查询节省约 <code>10⁶ − 20 ≈ 10⁶</code> 步，所以大约查询 <code>2×10⁷ / 10⁶ ≈ 20</code> 次后就回本。</li><li>结论：只查一两次时直接线性搜索；查询次数超过约 20 次，先排序再二分更划算。</li></ol></div><div class="dd-a"><strong>结果</strong> 回本点约 20 次查询。这类「一次性预处理 vs 每次付费」的权衡在科学计算里随处可见（如先做 LU 分解再多次求解）。</div></div>
+<pre class="dd-code" tabindex="0"><code>import bisect, random, time
+data = sorted(random.random() for _ in range(10**6))
+q = data[-1]
+t0 = time.perf_counter(); q in data;                      t1 = time.perf_counter()
+bisect.bisect_left(data, q);                              t2 = time.perf_counter()
+print(f"linear {t1-t0:.2e}s  binary {t2-t1:.2e}s")</code></pre>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>给代码判断 Big-O；给 n 翻倍后的耗时比，判断复杂度；递归递推式；%timeit / cProfile 的用途。</li><li>为什么 Big-O 要忽略常数和低阶项。</li></ul>
+<h4>易错点提醒</h4><ul><li>把 Big-O 当成「实际耗时」；它只描述增长趋势。</li><li>忘记嵌套循环里内层范围依赖外层变量，仍然按 n×n 算（结果阶数正确，但常数需要小心）。</li><li>测很小的 n 来判断复杂度，噪声盖过趋势。</li></ul>
+<h4>如何复习</h4><ul><li>用表格记住六种增长阶在 n=10、100、1000 时的数值。</li><li>对 PS2 第 1 题（递归复杂度）自己重新推导一遍递推式。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C9 说明为什么「步数少」不一定「结果准」（数值误差）。</li><li>C21 的复合求积公式的计算量是 O(n)，误差阶则是另一个维度的「复杂度」。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
 </main>
 </body>
 </html>

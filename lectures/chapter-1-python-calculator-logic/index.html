@@ -13082,7 +13082,8 @@ div#notebook {
     }
     init_mathjax();
     </script>
-<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style></head>
+<!-- End of mathjax configuration --><style>.library-nav{position:relative;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px max(16px,calc((100vw - 1120px)/2));background:#12202e;color:#eef6fa;font:600 14px/1.5 system-ui,sans-serif}.library-nav a{color:#67d6e8;text-decoration:underline}.library-nav a:focus-visible{outline:3px solid #ffe69a;outline-offset:3px}@media(max-width:700px){#notebook-container{width:auto!important;max-width:100%!important;padding:15px!important}div.output_subarea{max-width:100%!important}pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style><link rel="stylesheet" href="../../assets/study-guide.css">
+</head>
 <body>
 <nav class="library-nav" aria-label="讲义导航"><a href="../../index.html">← 返回分类目录</a><a href="./PHYB57_C1_Python%E8%AE%A1%E7%AE%97%E5%99%A8%E4%B8%8E%E9%80%BB%E8%BE%91%E8%A1%A8%E8%BE%BE%E5%BC%8F_%E9%80%90%E8%A1%8C%E4%BA%BA%E8%AF%9D%E7%89%88.ipynb" download>下载可编辑 Notebook</a> · <a href="./PHYB57_C1.pdf" target="_blank" rel="noopener">原版课件 PDF</a></nav>
 <main>
@@ -16094,6 +16095,29 @@ if -3:   → 也走进了 if 分支（负数也是真！）
 </div>
 </div>
 </div>
+<!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>C1 · Python 计算器与逻辑表达式</span></h2>
+<h3>1 · 运算符：先搞清谁先算，再谈结果</h3>
+<p>Python 的算术运算符优先级从高到低是：<code>**</code>（乘方，右结合）→ 一元正负号 → <code>* / // %</code>（同级，从左到右）→ <code>+ -</code>。比较运算符（<code>&lt; == &gt;=</code> 等）比它们都低，而逻辑运算符里 <code>not</code> &gt; <code>and</code> &gt; <code>or</code>。因此 <code>2**3**2</code> 是 <code>2**(3**2)=512</code>，不是 <code>(2**3)**2=64</code>；<code>-2**2</code> 是 <code>-(2**2)=-4</code>，因为乘方绑得比负号更紧。</p>
+<p><code>/</code> 永远是「真除法」，返回 <code>float</code>；<code>//</code> 是向<strong>负无穷</strong>取整的整除（floor division），<code>%</code> 是与之配套的余数，二者满足恒等式 <code>a == (a // b) * b + a % b</code>。所以 <code>-7 // 2 = -4</code>、<code>-7 % 2 = 1</code>：商向下取整到 −4，余数就必须是 1 才能凑回 −7。很多语言（C、Java）对负数是「向 0 取整」，这是从别的语言转来的同学最常踩的坑。</p>
+<aside class="dd-box dd-interp"><strong>解读 · In plain words</strong><div>把 <code>//</code> 想成「在数轴上往左走到最近的整数格点」。−3.5 往左最近的整数是 −4，不是 −3。余数则是「你还差多少才回到原来的位置」，所以对正的除数，余数永远 ≥ 0。</div></aside>
+<h3>2 · 布尔逻辑与短路求值</h3>
+<p><code>and</code>/<code>or</code> 并不返回 <code>True/False</code>，而是返回<strong>决定结果的那个操作数</strong>。规则：<code>a or b</code> 在 <code>a</code> 为真时直接返回 <code>a</code>（不再看 <code>b</code>），否则返回 <code>b</code>；<code>a and b</code> 在 <code>a</code> 为假时直接返回 <code>a</code>，否则返回 <code>b</code>。这叫短路（short-circuit）。因此 <code>0 or 'default'</code> 得到 <code>'default'</code>，<code>[] and 1</code> 得到 <code>[]</code>。短路也是 <code>x != 0 and 1/x &gt; 2</code> 不会触发除零错误的原因。</p>
+<p>链式比较 <code>0 &lt; x &lt; 10</code> 等价于 <code>0 &lt; x and x &lt; 10</code>，但 <code>x</code> 只求值一次。它是 Python 贴近数学写法的地方，不要写成 <code>0 &lt; x &lt; 10 == True</code> 这类让人迷惑的式子。</p>
+<h3>3 · 浮点数与复数：计算器的第一个裂缝</h3>
+<p><code>0.1 + 0.2</code> 得到 <code>0.30000000000000004</code>。原因是 0.1 在二进制里是无限循环小数，双精度只能存最接近的那个数（详见 C9）。所以<strong>永远不要用 <code>==</code> 比较两个算出来的浮点数</strong>，用 <code>math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)</code>。复数写成 <code>3+4j</code>，<code>abs(3+4j)=5.0</code> 是模长；<code>cmath.exp(1j*math.pi)+1</code> 得到的是约 <code>1.22e-16j</code> 而不是严格的 0，这同样是舍入误差，不是 Python 算错了。</p>
+<h3>例题</h3>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>运算符优先级逐步展开</h4><div class="dd-q">不运行代码，求 <code>7 + 3 * 2 ** 2 // 5 % 3</code> 的值。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>先算乘方：<code>2 ** 2 = 4</code>，式子变成 <code>7 + 3 * 4 // 5 % 3</code>。</li><li><code>* // %</code> 同级，从左到右：<code>3 * 4 = 12</code>；<code>12 // 5 = 2</code>；<code>2 % 3 = 2</code>。</li><li>最后做加法：<code>7 + 2 = 9</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>9</code>。如果凭直觉先算 <code>5 % 3</code>，会得到完全不同的结果，这就是「不确定就加括号」的意义。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>混合 and / or / 链式比较</h4><div class="dd-q">设 <code>x = 15</code>，求 <code>0 &lt; x &lt; 10 or x % 5 == 0 and not x % 3</code> 的值，并说明每一步。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>and</code> 的优先级高于 <code>or</code>，所以整体是 <code>(0 &lt; x &lt; 10) or (x % 5 == 0 and (not x % 3))</code>。</li><li>左边：<code>0 &lt; 15</code> 真，<code>15 &lt; 10</code> 假，链式比较结果为 <code>False</code>。</li><li>右边：<code>15 % 5 == 0</code> 为 <code>True</code>；<code>x % 3 = 0</code>，<code>not 0</code> 为 <code>True</code>；所以右边 <code>True</code>。</li><li><code>False or True</code> 返回 <code>True</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>True</code>。注意 <code>not x % 3</code> 的意思是「x 能被 3 整除」，这种写法简洁但可读性差，正式代码里更推荐 <code>x % 3 == 0</code>。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>一行布尔表达式判断闰年，并数出 1900–2100 的闰年个数</h4><div class="dd-q">闰年规则：能被 4 整除，但被 100 整除的年份必须同时被 400 整除。写出表达式并统计。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>把规则拆成「例外嵌套」：<code>year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)</code>。</li><li>手验：1900（4 整除、100 整除、400 不整除）→ <code>False</code>；2000 → <code>True</code>；2024 → <code>True</code>；2100 → <code>False</code>。</li><li>统计：1900 到 2100 中 4 的倍数有 <code>(2100−1900)/4 + 1 = 51</code> 个，扣掉 1900 与 2100 两个「世纪非闰年」，剩 49 个。</li><li>代码验证：<code>sum(1 for y in range(1900, 2101) if y%4==0 and (y%100!=0 or y%400==0))</code>，利用了 <code>True</code> 等于 1 这一事实。</li></ol></div><div class="dd-a"><strong>结果</strong> 共 <code>49</code> 个闰年。这个例子同时练习了括号、and/or 优先级和「布尔值可以当整数用」三件事。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>运算符优先级、<code>//</code> 与 <code>%</code> 对负数的行为、<code>and/or</code> 返回操作数而非布尔值。</li><li><code>0.1 + 0.2 == 0.3</code> 为什么是 <code>False</code>，以及正确的比较方式 <code>math.isclose</code>。</li><li>Jupyter 里「运行顺序」与「单元格上下顺序」不一致造成的变量状态问题。</li></ul>
+<h4>易错点提醒</h4><ul><li>把 <code>=</code>（赋值）写成 <code>==</code>（比较），或反过来。</li><li>以为 <code>and/or</code> 一定返回 <code>True/False</code>。</li><li>忘记重启内核后需要重新运行所有依赖的单元格。</li></ul>
+<h4>如何复习</h4><ul><li>闭卷手算 5 个混合表达式，再用 Python 验证，错的那个就是你的盲点。</li><li>把优先级表抄在一页纸上（也是 Term Test 2 crib sheet 的核心内容之一）。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C4 的条件判断直接建立在布尔表达式之上。</li><li>C9 解释了 <code>0.1+0.2</code> 背后的二进制原因。</li><li>C19 的收敛判据需要用到 <code>isclose</code> 式的容差比较。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
 </main>
 </body>
 </html>

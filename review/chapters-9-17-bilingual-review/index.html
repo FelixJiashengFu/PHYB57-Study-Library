@@ -37,6 +37,7 @@
     @media(max-width:680px){.wrap{width:min(100% - 28px,610px)}header{padding:27px 0 49px}.eyebrow{margin-top:45px}.section-head{display:block}.count{display:block;margin-top:4px}.cards{grid-template-columns:1fr}.card{min-height:auto}}
     @media(prefers-reduced-motion:reduce){.card{transition:none}}
   .files{display:grid;gap:12px;margin:0 0 28px}.file{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:15px 18px}.file b{font-size:15px}.file small{display:block;color:var(--muted);font-size:12px;margin-top:2px;word-break:break-all}.btns a{display:inline-block;margin-left:8px;color:var(--cyan);font-size:13px;font-weight:800}.viewer{width:100%;height:80vh;border:1px solid var(--line);border-radius:13px;background:#fff}.back{color:var(--cyan);font-size:13px;font-weight:800}</style>
+<link rel="stylesheet" href="../../assets/study-guide.css">
 </head>
 <body>
   <header><div class="wrap">
@@ -51,7 +52,24 @@
     <div class="files"><div class="file"><div><b>双语总复习讲义 PDF（2026-10-30，105 页）</b><small>PHYB57_第9-17章_双语总复习讲义_2026-10-30.pdf</small></div><span class="btns"><a href="./PHYB57_%E7%AC%AC9-17%E7%AB%A0_%E5%8F%8C%E8%AF%AD%E6%80%BB%E5%A4%8D%E4%B9%A0%E8%AE%B2%E4%B9%89_2026-10-30.pdf" target="_blank" rel="noopener">在线打开</a><a href="./PHYB57_%E7%AC%AC9-17%E7%AB%A0_%E5%8F%8C%E8%AF%AD%E6%80%BB%E5%A4%8D%E4%B9%A0%E8%AE%B2%E4%B9%89_2026-10-30.pdf" download>下载</a></span></div></div>
     <iframe class="viewer" src="./PHYB57_%E7%AC%AC9-17%E7%AB%A0_%E5%8F%8C%E8%AF%AD%E6%80%BB%E5%A4%8D%E4%B9%A0%E8%AE%B2%E4%B9%89_2026-10-30.pdf" title="双语总复习讲义 PDF（2026-10-30，105 页）"></iframe>
     <p class="note">PDF 按原文件保留；如果上方预览没有显示（部分手机浏览器不支持内嵌 PDF），点「在线打开」即可。</p>
-  </main>
+  <!-- deep-dive:start -->
+<section class="dd" id="deep-dive" aria-label="深度讲解与学习指导">
+<h2 class="dd-title">深度讲解与学习指导 · Deep dive<span>第 9–17 章双语总复习 · 使用指南</span></h2>
+<h3>1 · 中英术语对照（高频）</h3>
+<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.92rem"><thead><tr><th style="text-align:left;padding:.4rem;border-bottom:1px solid #35506a">中文</th><th style="text-align:left;padding:.4rem;border-bottom:1px solid #35506a">English</th><th style="text-align:left;padding:.4rem;border-bottom:1px solid #35506a">一句话含义</th></tr></thead><tbody><tr><td style="padding:.4rem">机器精度</td><td style="padding:.4rem">machine epsilon</td><td style="padding:.4rem">1 与下一个浮点数之差 2⁻⁵²</td></tr><tr><td style="padding:.4rem">舍入误差</td><td style="padding:.4rem">round-off error</td><td style="padding:.4rem">有限位表示带来的误差</td></tr><tr><td style="padding:.4rem">截断误差</td><td style="padding:.4rem">truncation error</td><td style="padding:.4rem">公式本身省略高阶项带来的误差</td></tr><tr><td style="padding:.4rem">灾难性抵消</td><td style="padding:.4rem">catastrophic cancellation</td><td style="padding:.4rem">相近数相减丢失有效数字</td></tr><tr><td style="padding:.4rem">序列化</td><td style="padding:.4rem">serialization</td><td style="padding:.4rem">把对象转成可存储的字节/文本</td></tr><tr><td style="padding:.4rem">残差</td><td style="padding:.4rem">residual</td><td style="padding:.4rem">yᵢ − 模型预测</td></tr><tr><td style="padding:.4rem">设计矩阵</td><td style="padding:.4rem">design matrix</td><td style="padding:.4rem">把基函数在数据点上取值得到的矩阵</td></tr><tr><td style="padding:.4rem">过拟合</td><td style="padding:.4rem">overfitting</td><td style="padding:.4rem">训练误差小而留出误差大</td></tr><tr><td style="padding:.4rem">插值</td><td style="padding:.4rem">interpolation</td><td style="padding:.4rem">曲线通过所有数据点</td></tr><tr><td style="padding:.4rem">三次样条</td><td style="padding:.4rem">cubic spline</td><td style="padding:.4rem">分段三次、二阶连续的插值曲线</td></tr></tbody></table></div>
+<h3>2 · 第 9–17 章的主线</h3>
+<p>这一段课程的逻辑：<strong>数怎么存（C9）→ 数据怎么进出（C11）→ 数据怎么看（C12）→ 数据怎么拟合（C16）→ 数据点之间怎么取值（C17）</strong>。前面的知识是后面的工具：不理解浮点就不理解为什么用 lstsq；不会读文件就没法拟合真实数据；不会画图就无法检查拟合是否合理。</p>
+<div class="dd-example l1"><div class="dd-tag">例题 · 基础</div><h4>浮点比较</h4><div class="dd-q">判断 <code>0.1*3 == 0.3</code>，并给出正确写法。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>0.1*3 = 0.30000000000000004</code>，与 0.3 的双精度表示不同。</li><li><code>math.isclose(0.1*3, 0.3)</code> 返回 <code>True</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> <code>False</code>；应使用 <code>math.isclose</code>。</div></div>
+<div class="dd-example l2"><div class="dd-tag">例题 · 进阶</div><h4>线性插值 vs 拟合</h4><div class="dd-q">点 (0,0)、(1,1)、(2,4)：线性插值在 x=1.5 的值，与最小二乘直线在 x=1.5 的值分别是多少？</div><div class="dd-steps"><strong>解题步骤</strong><ol><li>插值：在 (1,1)–(2,4) 之间，<code>1 + 3×0.5 = 2.5</code>。</li><li>最小二乘直线：<code>x̄=1, ȳ=5/3, Sₓᵧ = (−1)(−5/3)+0+(1)(7/3) = 4, Sₓₓ=2</code>，<code>m=2, b=5/3−2=−1/3</code>。</li><li><code>x=1.5</code>：<code>2×1.5 − 1/3 = 2.667</code>。</li></ol></div><div class="dd-a"><strong>结果</strong> 插值 2.5；拟合 2.667。插值穿过所有点，拟合不必。</div></div>
+<div class="dd-example l3"><div class="dd-tag">例题 · 综合</div><h4>文件 → 拟合 → 图</h4><div class="dd-q">读入 CSV 两列 t, y，对 <code>ln y</code> 做直线拟合，画图检验。写出 5 个步骤。</div><div class="dd-steps"><strong>解题步骤</strong><ol><li><code>t, y = np.loadtxt('d.csv', delimiter=',', skiprows=1).T</code>。</li><li>检查 <code>np.all(y &gt; 0)</code>，否则不能取对数。</li><li><code>m, b = np.polyfit(t, np.log(y), 1)</code>。</li><li>在 <code>semilogy</code> 图上画数据点与 <code>exp(b + m t)</code>。</li><li>画残差图，检查是否随机分布。</li></ol></div><div class="dd-a"><strong>结果</strong> k = −m，a = e^b。</div></div>
+<div class="dd-guide"><h3>学习指导 · Study guide</h3><h4>常见考点</h4><ul><li>中英对照题；概念解释；综合小题。</li></ul>
+<h4>易错点提醒</h4><ul><li>术语只会中文或只会英文。</li></ul>
+<h4>如何复习</h4><ul><li>每个术语用英文造一句话。</li></ul>
+<h4>与其他章节的联系</h4><ul><li>C9、C11、C12、C16、C17、Tutorial 3–5。</li></ul>
+</div>
+</section>
+<!-- deep-dive:end -->
+</main>
   <footer><div class="wrap">PHYB57 Study Library · 复习（Review）</div></footer>
 </body>
 </html>
